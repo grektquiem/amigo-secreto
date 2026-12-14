@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es-CL" data-tema="minimal-oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net; img-src 'self' data: https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="description" content="Amigo secreto entre amigos: listas de deseos y sorteo.">
+  <title>Amigos · Amigo Secreto</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%236c8cff'/%3E%3Ctext x='32' y='43' font-size='34' text-anchor='middle' font-family='sans-serif' font-weight='700' fill='white'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="css/temas.css">
+  <link rel="stylesheet" href="css/amigos.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#app">Saltar al contenido</a>
+
+  <header class="topbar" id="topbar" hidden>
+    <a class="brand" href="#/">Amigos</a>
+    <nav class="tabbar" aria-label="Principal">
+      <a href="#/" data-route="">Inicio</a>
+      <a href="#/sorteo" data-route="sorteo" data-role="participant">Sorteo</a>
+      <a href="#/mi-lista" data-route="mi-lista" data-role="participant">Mi lista</a>
+      <a href="#/admin" data-route="admin" data-role="admin">Admin</a>
+      <a href="#/cuenta" data-route="cuenta">Cuenta</a>
+    </nav>
+    <button type="button" class="btn btn-ghost small" id="logout-btn">Salir</button>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <p class="loading">Cargando…</p>
+  </main>
+
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><p class="panel noscript">Necesitas activar JavaScript para usar Amigos.</p></noscript>
+</body>
+</html>

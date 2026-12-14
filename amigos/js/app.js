@@ -1,0 +1,926 @@
+// Amigos · aplicación (SPA con rutas por hash). Todo el contenido de usuario se inserta como texto.
+// Con ?demo=1 usa demo.js (datos en memoria) en vez de api.js (Supabase).
+import {
+  h, clear, fmtDate, fmtCLP, normalizeUrl, domainOf, toast, errorText,
+} from '../../js/ui.js';
+import {
+  TEMAS, TEMA_DEFECTO, temaValido, temaPorId, aplicarTema, cargarFuente,
+  PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial,
+} from './temas.js';
+import { cargarImagenes, dibujarRuleta, girarRuleta } from './ruleta.js';
+
+const DEMO = new URLSearchParams(location.search).get('demo') === '1';
+const api = await import(DEMO ? './demo.js' : './api.js');
+
+const MAX_FOTO_BYTES = 2 * 1024 * 1024;
+const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
+
+const state = {
+  session: null, me: null, settings: null, profiles: [], wishes: [],
+  offsetMs: 0, loaded: false, timers: [], cleanups: [], token: 0,
+};
+
+const root = document.getElementById('app');
+const topbar = document.getElementById('topbar');
+
+// ---------------------------------------------------------------------------
+// Utilidades
+// ---------------------------------------------------------------------------
+const ahora = () => Date.now() + state.offsetMs;
+const dateOf = (iso) => new Date(iso).getTime();
+const isLocked = () => !!state.settings && ahora() >= dateOf(state.settings.edit_lock_at);
+const sorteoAbierto = () => !!state.settings && ahora() >= dateOf(state.settings.draw_at);
+const perfilDe = (id) => state.profiles.find((p) => p.id === id);
+const esYo = (id) => state.me && state.me.id === id;
+const fechaLarga = (iso) => fmtDate(new Date(iso), { dateStyle: 'full', timeStyle: 'short' });
+
+const MENSAJES = {
+  invalid: 'Usuario o contraseña incorrectos.',
+  network: 'Sin conexión. Revisa tu internet.',
+  server: 'Ocurrió un error. Intenta nuevamente.',
+  forbidden: 'No tienes permiso para hacer esto.',
+  auth: 'Tu sesión expiró. Vuelve a ingresar.',
+  weak: 'La contraseña debe tener entre 8 y 72 caracteres.',
+  same: 'La contraseña nueva debe ser distinta de la actual.',
+  drawn: 'El sorteo ya se hizo. Para cambiar esto, primero hay que rehacer el sorteo.',
+  revealed: 'Alguien ya reveló su amigo secreto: no se puede rehacer el sorteo.',
+  too_early: 'Todavía no es la hora del sorteo.',
+  not_participant: 'No participas en el sorteo.',
+  few_participants: 'Se necesitan al menos 2 participantes para sortear.',
+  no_assignment: 'No tienes una asignación. Avisa al administrador.',
+  not_found: 'No se encontró a esa persona.',
+  upload: 'No se pudo subir la foto. Intenta con otra.',
+};
+const mensaje = (code) => MENSAJES[code] || MENSAJES.server;
+
+function limpiar() {
+  state.timers.forEach(clearInterval);
+  state.timers = [];
+  state.cleanups.forEach((fn) => { try { fn(); } catch { /* ya no existe */ } });
+  state.cleanups = [];
+}
+
+function fijarVista(...nodos) {
+  clear(root);
+  if (DEMO) {
+    root.append(h('p', { class: 'banner' },
+      `Modo demostración: datos de ejemplo en memoria, sin Supabase. Clave de todos: ${api.demoInfo.clave}. `,
+      'El sorteo se abre unos 20 segundos después de abrir la página.'));
+  }
+  root.append(...nodos);
+  root.focus({ preventScroll: true });
+}
+
+// ---------------------------------------------------------------------------
+// Avatar: círculo con foto, o color + inicial. Nunca emojis.
+// ---------------------------------------------------------------------------
+function avatar(p, size = 'md', fuente) {
+  const url = fuente !== undefined ? fuente : (p.avatar_path ? api.avatarUrl(p.avatar_path) : null);
+  const color = colorValido(p.avatar_color) ? p.avatar_color : COLOR_DEFECTO;
+  const el = h('span', { class: `avatar av-${size}`, role: 'img', 'aria-label': `Avatar de ${p.display_name}` });
+  el.style.setProperty('--av', color);                       // CSSOM: permitido por la CSP
+  el.style.setProperty('--av-ink', tintaSobre(color));
+  if (url) el.append(h('img', { src: url, alt: '', loading: 'lazy', decoding: 'async' }));
+  else el.append(inicial(p.display_name));
+  return el;
+}
+
+// ---------------------------------------------------------------------------
+// Foto: validar, recortar cuadrado, redimensionar (máx. 256x256) y comprimir
+// ---------------------------------------------------------------------------
+async function cargarBitmap(file) {
+  if (typeof createImageBitmap === 'function') {
+    try { return await createImageBitmap(file); } catch { /* probar con <img> */ }
+  }
+  const dataUrl = await new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = () => reject(new Error('No se pudo leer la foto.'));
+    fr.readAsDataURL(file);
+  });
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('La imagen no es válida.'));
+    img.src = dataUrl;
+  });
+}
+
+const aBlob = (canvas, tipo, calidad) => new Promise((resolve) => canvas.toBlob(resolve, tipo, calidad));
+
+async function procesarFoto(file) {
+  if (!file) throw new Error('No se eligió ninguna foto.');
+  if (!TIPOS_FOTO.includes(file.type)) throw new Error('Usa una foto JPG, PNG o WebP.');
+  if (file.size > MAX_FOTO_BYTES) throw new Error('La foto pesa más de 2 MB.');
+
+  const bmp = await cargarBitmap(file);
+  const w = bmp.width || bmp.naturalWidth;
+  const hh = bmp.height || bmp.naturalHeight;
+  const lado = Math.min(w, hh);
+  if (!lado) throw new Error('La imagen no es válida.');
+  const salida = Math.min(256, lado);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = salida;
+  canvas.getContext('2d').drawImage(bmp, (w - lado) / 2, (hh - lado) / 2, lado, lado, 0, 0, salida, salida);
+
+  let blob = await aBlob(canvas, 'image/webp', 0.85);
+  if (!blob || blob.type !== 'image/webp') blob = await aBlob(canvas, 'image/jpeg', 0.88);
+  if (!blob || blob.size > MAX_FOTO_BYTES) throw new Error('No se pudo comprimir la foto.');
+
+  const dataUrl = await new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = () => reject(new Error('No se pudo leer la foto.'));
+    fr.readAsDataURL(blob);
+  });
+  return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'jpg', dataUrl };
+}
+
+// ---------------------------------------------------------------------------
+// Carga de datos
+// ---------------------------------------------------------------------------
+async function cargar() {
+  const data = await api.loadAll();
+  state.settings = data.settings;
+  state.profiles = data.profiles;
+  state.wishes = data.wishes;
+  state.offsetMs = data.offsetMs || 0;
+  state.me = perfilDe(state.session.user.id) || null;
+  state.loaded = true;
+}
+
+async function refrescarDeseos() {
+  state.wishes = await api.loadWishes();
+}
+
+function aplicarTemaUsuario() {
+  const tema = state.me ? state.me.tema : TEMA_DEFECTO;
+  cargarFuente(tema);
+  aplicarTema(document.documentElement, tema);
+}
+
+async function cerrarSesion() {
+  limpiar();
+  await api.logout();
+  Object.assign(state, { session: null, me: null, settings: null, profiles: [], wishes: [], loaded: false, offsetMs: 0 });
+  aplicarTema(document.documentElement, TEMA_DEFECTO);
+  location.hash = '#/';
+  await render();
+}
+
+// ---------------------------------------------------------------------------
+// Cuenta atrás hasta `hastaMs` (hora del servidor). Llama a onFin al llegar a cero.
+// ---------------------------------------------------------------------------
+function contador(hastaMs, onFin) {
+  const unidades = [['dias', 'días'], ['horas', 'horas'], ['min', 'min'], ['seg', 'seg']].map(([k, etiqueta]) => {
+    const valor = h('strong', {}, '00');
+    return { k, valor, el: h('div', { class: 'unit' }, valor, h('span', {}, etiqueta)) };
+  });
+  const caja = h('div', { class: 'countdown', role: 'timer', 'aria-label': 'Cuenta regresiva hasta el sorteo' },
+    unidades.map((u) => u.el));
+  const pad = (n) => String(n).padStart(2, '0');
+
+  const tick = () => {
+    const ms = hastaMs - ahora();
+    if (ms <= 0) { onFin(); return false; }
+    const t = Math.floor(ms / 1000);
+    const v = [Math.floor(t / 86400), Math.floor((t % 86400) / 3600), Math.floor((t % 3600) / 60), t % 60];
+    unidades.forEach((u, i) => { u.valor.textContent = pad(v[i]); });
+    return true;
+  };
+  if (tick()) {
+    const id = setInterval(() => { if (!tick()) clearInterval(id); }, 1000);
+    state.timers.push(id);
+  }
+  return caja;
+}
+
+// ---------------------------------------------------------------------------
+// Editor de apariencia (temática + avatar). Sirve para uno mismo y para el admin.
+// ---------------------------------------------------------------------------
+function editorApariencia(target, { textoBoton = 'Guardar', onSaved, permitirTema = true }) {
+  const propio = esYo(target.id);
+  const draft = {
+    tema: temaValido(target.tema) ? target.tema : TEMA_DEFECTO,
+    color: colorValido(target.avatar_color) ? target.avatar_color : COLOR_DEFECTO,
+    modo: target.avatar_path ? 'foto' : 'color',
+    blob: null, ext: null,
+    previewUrl: target.avatar_path ? api.avatarUrl(target.avatar_path) : null,
+  };
+
+  const temaEnviar = () => (permitirTema ? draft.tema : null);   // sin permiso: la temática no se toca
+  cargarFuente(draft.tema);
+  const prev = h('div', { class: 'vista-previa tarjeta-persona' });
+  const pintarPrev = () => {
+    clear(prev);
+    prev.setAttribute('data-tema', draft.tema);
+    const base = { display_name: target.display_name, avatar_color: draft.color };
+    prev.append(
+      avatar(base, 'lg', draft.modo === 'foto' ? draft.previewUrl : null),
+      h('div', {}, h('strong', {}, target.display_name), h('div', { class: 'small muted' }, temaPorId(draft.tema).nombre)),
+    );
+  };
+
+  // Temáticas: cada opción se ve con su propio estilo
+  const temaBtns = TEMAS.map((t) => {
+    if (permitirTema) cargarFuente(t.id);
+    return h('button', {
+      type: 'button', class: 'tema-opt', role: 'radio', 'data-tema': t.id,
+      'aria-checked': String(t.id === draft.tema),
+      onclick: () => {
+        draft.tema = t.id;
+        temaBtns.forEach((b) => b.setAttribute('aria-checked', String(b === btnDe(t.id))));
+        pintarPrev();
+      },
+    }, h('strong', {}, t.nombre), h('span', {}, t.descripcion));
+  });
+  const btnDe = (id) => temaBtns.find((b) => b.getAttribute('data-tema') === id);
+  const temaGrid = h('div', { class: 'tema-grid', role: 'radiogroup', 'aria-label': 'Temática' }, temaBtns);
+
+  // Color
+  const inputColor = h('input', { type: 'color', value: draft.color, 'aria-label': 'Elegir otro color' });
+  const swatches = PALETA.map((c) => {
+    const b = h('button', {
+      type: 'button', class: 'swatch', 'aria-label': `Color ${c}`, 'aria-pressed': String(c === draft.color),
+      onclick: () => { setColor(c); },
+    });
+    b.style.setProperty('--sw', c);
+    return b;
+  });
+  function setColor(c) {
+    draft.color = c.toLowerCase();
+    draft.modo = 'color';
+    inputColor.value = draft.color;
+    swatches.forEach((b, i) => b.setAttribute('aria-pressed', String(PALETA[i].toLowerCase() === draft.color)));
+    sincronizarModo();
+    pintarPrev();
+  }
+  inputColor.addEventListener('input', () => setColor(inputColor.value));
+  const boxColor = h('div', { class: 'swatches' }, swatches, inputColor);
+
+  // Foto
+  const msg = h('p', { class: 'error', role: 'alert' });
+  const inputFoto = h('input', { type: 'file', accept: TIPOS_FOTO.join(','), 'aria-label': 'Elegir una foto' });
+  inputFoto.addEventListener('change', async () => {
+    msg.textContent = '';
+    const file = inputFoto.files && inputFoto.files[0];
+    if (!file) return;
+    try {
+      const r = await procesarFoto(file);
+      Object.assign(draft, { blob: r.blob, ext: r.ext, previewUrl: r.dataUrl, modo: 'foto' });
+      sincronizarModo();
+      pintarPrev();
+    } catch (e) {
+      msg.textContent = e.message;
+      inputFoto.value = '';
+    }
+  });
+  const boxFoto = h('div', { class: 'stack' }, inputFoto,
+    h('p', { class: 'hint' }, 'JPG, PNG o WebP, hasta 2 MB. Se recorta en cuadrado y se achica a 256 px.'));
+
+  const btnColor = h('button', { type: 'button', onclick: () => { draft.modo = 'color'; sincronizarModo(); pintarPrev(); } }, 'Color');
+  const btnFoto = h('button', { type: 'button', onclick: () => { draft.modo = 'foto'; sincronizarModo(); pintarPrev(); } }, 'Foto');
+  function sincronizarModo() {
+    btnColor.setAttribute('aria-pressed', String(draft.modo === 'color'));
+    btnFoto.setAttribute('aria-pressed', String(draft.modo === 'foto'));
+    boxFoto.hidden = draft.modo !== 'foto';
+  }
+
+  const guardar = h('button', { type: 'button', class: 'btn' }, textoBoton);
+  guardar.addEventListener('click', async () => {
+    msg.textContent = '';
+    const userId = propio ? null : target.id;
+    const anterior = target.avatar_path;
+    guardar.disabled = true;
+    try {
+      let res;
+      if (draft.modo === 'foto') {
+        if (draft.blob) {
+          const up = await api.uploadAvatar(target.id, draft.blob, draft.ext);
+          if (!up.ok) { msg.textContent = mensaje('upload'); return; }
+          res = await api.setAppearance({ userId, tema: temaEnviar(), color: draft.color, avatarPath: up.path });
+          if (!res.ok) await api.borrarAvatar(up.path);
+          else if (anterior && anterior !== up.path) await api.borrarAvatar(anterior);
+        } else if (anterior) {
+          res = await api.setAppearance({ userId, tema: temaEnviar(), color: draft.color });
+        } else {
+          msg.textContent = 'Elige una foto o cambia a color.';
+          return;
+        }
+      } else {
+        res = await api.setAppearance({ userId, tema: temaEnviar(), color: draft.color, clearAvatar: true });
+        if (res.ok && anterior) await api.borrarAvatar(anterior);
+      }
+      if (!res.ok) { msg.textContent = mensaje(res.error); return; }
+      toast('Apariencia guardada');
+      await onSaved();
+    } catch (e) {
+      msg.textContent = errorText(e);
+    } finally {
+      guardar.disabled = false;
+    }
+  });
+
+  sincronizarModo();
+  pintarPrev();
+  return h('div', { class: 'stack' },
+    prev,
+    permitirTema ? h('div', {}, h('label', {}, 'Temática'), temaGrid)
+      : h('p', { class: 'small muted' }, `Tu temática es ${temaPorId(draft.tema).nombre}. La asigna el administrador.`),
+    h('div', {},
+      h('label', {}, 'Avatar'),
+      h('div', { class: 'seg', role: 'group', 'aria-label': 'Tipo de avatar' }, btnColor, btnFoto)),
+    boxColor, boxFoto, msg, guardar);
+}
+
+// ---------------------------------------------------------------------------
+// Formulario de cambio de contraseña
+// ---------------------------------------------------------------------------
+function formClave({ forzado, onDone }) {
+  const actual = h('input', { type: 'password', id: 'pw-actual', autocomplete: 'current-password', required: true, maxlength: 72 });
+  const nueva = h('input', { type: 'password', id: 'pw-nueva', autocomplete: 'new-password', required: true, minlength: 8, maxlength: 72 });
+  const repetir = h('input', { type: 'password', id: 'pw-repetir', autocomplete: 'new-password', required: true, minlength: 8, maxlength: 72 });
+  const msg = h('p', { class: 'error', role: 'alert' });
+  const boton = h('button', { type: 'submit', class: 'btn btn-block' }, 'Cambiar contraseña');
+
+  const form = h('form', {
+    class: 'stack',
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      msg.textContent = '';
+      if (nueva.value !== repetir.value) { msg.textContent = 'Las contraseñas nuevas no coinciden.'; return; }
+      boton.disabled = true;
+      const r = await api.changePassword(actual.value, nueva.value);
+      boton.disabled = false;
+      if (!r.ok) {
+        msg.textContent = r.error === 'invalid'
+          ? `La contraseña actual no es correcta.${r.remaining != null ? ` Intentos restantes: ${r.remaining}.` : ''}`
+          : r.error === 'locked' ? 'Demasiados intentos. Espera unos minutos.' : mensaje(r.error);
+        return;
+      }
+      toast('Contraseña actualizada');
+      form.reset();
+      await onDone();
+    },
+  },
+  h('div', {}, h('label', { for: 'pw-actual' }, forzado ? 'Contraseña temporal (la que te dieron)' : 'Contraseña actual'), actual),
+  h('div', {}, h('label', { for: 'pw-nueva' }, 'Contraseña nueva (8 a 72 caracteres)'), nueva),
+  h('div', {}, h('label', { for: 'pw-repetir' }, 'Repite la contraseña nueva'), repetir),
+  msg, boton);
+  return form;
+}
+
+// ---------------------------------------------------------------------------
+// Vistas: login y primer ingreso
+// ---------------------------------------------------------------------------
+function viewLogin() {
+  const usuario = h('input', { type: 'text', id: 'usuario', autocomplete: 'username', required: true, maxlength: 30, autocapitalize: 'none', spellcheck: 'false' });
+  const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'current-password', required: true, maxlength: 72 });
+  const msg = h('p', { class: 'error', role: 'alert' });
+  const boton = h('button', { type: 'submit', class: 'btn btn-block' }, 'Entrar');
+
+  const entrar = async () => {
+    msg.textContent = '';
+    boton.disabled = true;
+    const r = await api.login(usuario.value.trim().toLowerCase(), clave.value);
+    boton.disabled = false;
+    if (!r.ok) {
+      if (r.error === 'locked') {
+        const hora = r.lockedUntil ? fmtDate(new Date(r.lockedUntil), { timeStyle: 'short' }) : 'unos minutos';
+        msg.textContent = `Demasiados intentos. Intenta de nuevo a las ${hora}.`;
+      } else if (r.error === 'invalid') {
+        msg.textContent = r.remaining != null
+          ? `Usuario o contraseña incorrectos. Intentos restantes: ${r.remaining}.` : mensaje('invalid');
+      } else {
+        msg.textContent = mensaje(r.error);
+      }
+      return;
+    }
+    clave.value = '';
+    state.session = await api.getSession();
+    state.loaded = false;
+    location.hash = '#/';
+    await render();
+  };
+
+  const form = h('form', { class: 'stack', onsubmit: (ev) => { ev.preventDefault(); entrar(); } },
+    h('div', {}, h('label', { for: 'usuario' }, 'Usuario'), usuario),
+    h('div', {}, h('label', { for: 'clave' }, 'Contraseña'), clave),
+    msg, boton);
+
+  const demo = DEMO && h('div', { class: 'stack' },
+    h('p', { class: 'small muted' }, 'Entrar rápido como:'),
+    h('div', { class: 'row' }, api.demoInfo.usuarios.map((u) =>
+      h('button', {
+        type: 'button', class: 'btn btn-ghost small',
+        onclick: () => { usuario.value = u; clave.value = api.demoInfo.clave; entrar(); },
+      }, u))));
+
+  fijarVista(h('section', { class: 'panel narrow stack' },
+    h('h1', {}, 'Amigos'),
+    h('p', { class: 'muted' }, 'Amigo secreto: entra con tu usuario y contraseña.'),
+    form, demo));
+  usuario.focus();
+}
+
+function viewSetup(paso) {
+  topbar.hidden = true;
+  document.body.classList.remove('has-nav');
+  if (paso === 1) {
+    fijarVista(h('section', { class: 'panel narrow stack' },
+      h('h1', {}, `Hola, ${state.me.display_name}`),
+      h('p', {}, 'Primer ingreso, paso 1 de 2: elige tu propia contraseña.'),
+      formClave({
+        forzado: true,
+        onDone: async () => { state.me.must_change_password = false; await render(); },
+      })));
+    return;
+  }
+  fijarVista(h('section', { class: 'panel stack' },
+    h('h1', {}, 'Elige tu avatar'),
+    h('p', {}, 'Primer ingreso, paso 2 de 2: elige tu avatar, un color o una foto. Tu temática ya viene asignada. Podrás cambiar el avatar cuando quieras en Cuenta.'),
+    editorApariencia(state.me, {
+      textoBoton: 'Guardar y entrar',
+      permitirTema: false,
+      onSaved: async () => { await cargar(); aplicarTemaUsuario(); location.hash = '#/'; await render(); },
+    })));
+}
+
+// ---------------------------------------------------------------------------
+// Inicio: contador + todos los participantes
+// ---------------------------------------------------------------------------
+function viewInicio() {
+  const s = state.settings;
+  const yo = state.me;
+  const participantes = state.profiles.filter((p) => p.is_participant);
+  participantes.forEach((p) => cargarFuente(p.tema));
+
+  const cabecera = h('section', { class: 'panel stack' },
+    h('div', { class: 'hero' },
+      h('div', {},
+        h('h1', {}, `Hola, ${yo.display_name}`),
+        h('p', { class: 'muted' }, `Intercambio: ${fechaLarga(s.event_at)} · Monto mínimo ${fmtCLP(s.min_amount)}`)),
+      sorteoAbierto() ? null : h('div', {}, h('p', { class: 'small muted' }, 'Falta para el sorteo'),
+        contador(dateOf(s.draw_at), () => render()))),
+    sorteoAbierto() && yo.is_participant
+      ? h('a', { class: 'btn big', href: '#/sorteo' }, 'Mira quién te salió') : null,
+    !sorteoAbierto() ? h('p', { class: 'small muted' }, `El sorteo es el ${fechaLarga(s.draw_at)}`) : null);
+
+  const tarjetas = participantes.map((p) => {
+    const n = state.wishes.filter((w) => w.user_id === p.id).length;
+    const propio = esYo(p.id);
+    return h('li', {},
+      h('a', {
+        class: `persona${propio ? ' yo' : ''}`, 'data-tema': p.tema,
+        href: propio ? '#/mi-lista' : `#/amigo/${p.id}`,
+        'aria-label': `${p.display_name}${propio ? ' (tú)' : ''}: ver lista de deseos`,
+      },
+      avatar(p, 'lg'),
+      h('span', { class: 'nombre' }, p.display_name),
+      h('span', { class: 'detalle' }, propio ? 'Tu lista' : n ? `${n} ${n === 1 ? 'deseo' : 'deseos'}` : 'Sin deseos aún')));
+  });
+
+  fijarVista(cabecera,
+    h('h2', {}, 'Participantes'),
+    tarjetas.length ? h('ul', { class: 'grid-personas' }, tarjetas) : h('p', { class: 'muted' }, 'Aún no hay participantes.'));
+}
+
+// ---------------------------------------------------------------------------
+// Lista de deseos
+// ---------------------------------------------------------------------------
+function textoDeseo(w) {
+  return h('div', { class: 'body' },
+    h('div', { class: 'titulo' }, w.title),
+    w.url ? h('div', {}, h('a', { href: w.url, target: '_blank', rel: 'noopener noreferrer' }, domainOf(w.url) || 'Ver link')) : null,
+    w.notes ? h('div', { class: 'small muted' }, w.notes) : null);
+}
+
+function formDeseo({ owner, wish, position, onCancel }) {
+  const titulo = h('input', { type: 'text', required: true, maxlength: 80, value: wish ? wish.title : '', 'aria-label': 'Título del deseo' });
+  const url = h('input', { type: 'text', maxlength: 500, value: wish && wish.url ? wish.url : '', placeholder: 'https://…', 'aria-label': 'Link (opcional)' });
+  const notas = h('textarea', { maxlength: 200, 'aria-label': 'Notas (opcional)' }, wish && wish.notes ? wish.notes : '');
+  const boton = h('button', { type: 'submit', class: 'btn small' }, 'Guardar');
+  return h('form', {
+    class: 'wish stack',
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      let link = null;
+      try { link = normalizeUrl(url.value); } catch (e) { toast(e.message, 'err'); return; }
+      boton.disabled = true;
+      const res = await api.saveWish({
+        id: wish ? wish.id : null, user_id: owner.id, position,
+        title: titulo.value.trim(), url: link, notes: notas.value.trim() || null,
+      });
+      if (res.error) { boton.disabled = false; toast(errorText(res.error), 'err'); return; }
+      await refrescarDeseos();
+      toast('Deseo guardado');
+      await render();
+    },
+  },
+  h('div', {}, h('label', {}, 'Qué te gustaría recibir'), titulo),
+  h('div', {}, h('label', {}, 'Link (opcional)'), url),
+  h('div', {}, h('label', {}, 'Notas (opcional)'), notas),
+  h('div', { class: 'row' }, boton, h('button', { type: 'button', class: 'btn btn-ghost small', onclick: onCancel }, 'Cancelar')));
+}
+
+async function mover(w, lista, delta) {
+  const destino = w.position + delta;
+  const otro = lista.find((x) => x.position === destino);
+  const res = otro ? await api.swapWishes(w.id, otro.id) : await api.moveWish(w.id, destino);
+  if (res.error) { toast(errorText(res.error), 'err'); return; }
+  await refrescarDeseos();
+  await render();
+}
+
+function listaDeseos(owner, puedeEditar) {
+  const caja = h('div', {});
+  const lista = state.wishes.filter((w) => w.user_id === owner.id).sort((a, b) => a.position - b.position);
+  const slots = {};                                          // posición -> elemento mostrado
+
+  const pintar = () => {
+    clear(caja);
+    for (const pos of [1, 2, 3]) {
+      const w = lista.find((x) => x.position === pos);
+      let el = null;
+      if (w) {
+        el = h('div', { class: 'wish' },
+          h('span', { class: 'num', 'aria-hidden': 'true' }, String(pos)),
+          h('div', { class: 'body' },
+            textoDeseo(w),
+            puedeEditar ? h('div', { class: 'acciones' },
+              h('button', { type: 'button', class: 'btn btn-ghost small', onclick: () => editar(w, pos) }, 'Editar'),
+              pos > 1 ? h('button', { type: 'button', class: 'btn btn-ghost small', 'aria-label': `Subir "${w.title}"`, onclick: () => mover(w, lista, -1) }, 'Subir') : null,
+              pos < 3 ? h('button', { type: 'button', class: 'btn btn-ghost small', 'aria-label': `Bajar "${w.title}"`, onclick: () => mover(w, lista, 1) }, 'Bajar') : null,
+              h('button', {
+                type: 'button', class: 'btn btn-danger small',
+                onclick: async () => {
+                  if (!confirm(`¿Borrar "${w.title}"?`)) return;
+                  const res = await api.deleteWish(w.id);
+                  if (res.error) { toast(errorText(res.error), 'err'); return; }
+                  await refrescarDeseos();
+                  await render();
+                },
+              }, 'Borrar')) : null));
+      } else if (puedeEditar) {
+        el = h('div', { class: 'wish vacio' },
+          h('span', { class: 'num', 'aria-hidden': 'true' }, String(pos)),
+          h('div', { class: 'body' },
+            h('div', {}, 'Espacio libre'),
+            h('div', { class: 'acciones' },
+              h('button', { type: 'button', class: 'btn small', onclick: () => editar(null, pos) }, 'Agregar deseo'))));
+      }
+      slots[pos] = el;
+      if (el) caja.append(el);
+    }
+    if (!puedeEditar && !lista.length) caja.append(h('p', { class: 'muted' }, 'Todavía no agregó deseos.'));
+  };
+
+  function editar(wish, position) {
+    pintar();
+    const form = formDeseo({ owner, wish, position, onCancel: pintar });
+    slots[position].replaceWith(form);
+    form.querySelector('input')?.focus();
+  }
+
+  pintar();
+  return caja;
+}
+
+function viewMiLista() {
+  if (!state.me.is_participant) { fijarVista(h('section', { class: 'panel' }, h('p', {}, 'No participas en el sorteo, así que no tienes lista.'))); return; }
+  const bloqueada = isLocked();
+  fijarVista(h('section', { class: 'panel' },
+    h('h1', {}, 'Mi lista de deseos'),
+    h('p', { class: 'muted' }, `Hasta 3 deseos. Monto mínimo del regalo: ${fmtCLP(state.settings.min_amount)}.`),
+    bloqueada ? h('p', { class: 'error' }, 'La edición está cerrada: ya no puedes cambiar tu lista.')
+      : h('p', { class: 'small muted' }, `Podrás editarla hasta el ${fechaLarga(state.settings.edit_lock_at)}.`),
+    listaDeseos(state.me, !bloqueada)));
+}
+
+function viewAmigo(id) {
+  const p = perfilDe(id);
+  if (!p) { fijarVista(h('section', { class: 'panel' }, h('p', {}, 'No se encontró a esa persona.'), h('a', { class: 'btn', href: '#/' }, 'Volver'))); return; }
+  if (esYo(p.id)) { location.replace('#/mi-lista'); return; }
+  cargarFuente(p.tema);
+  const moderar = state.me.is_admin;
+  fijarVista(
+    h('p', {}, h('a', { href: '#/' }, '← Volver a todos')),
+    h('section', { class: 'tarjeta-persona', 'data-tema': p.tema },
+      h('div', { class: 'cabecera-persona' }, avatar(p, 'lg'),
+        h('div', {}, h('h1', {}, p.display_name), h('p', { class: 'muted' }, 'Lista de deseos')))),
+    h('section', { class: 'panel' },
+      h('p', { class: 'muted small' }, `Monto mínimo del regalo: ${fmtCLP(state.settings.min_amount)}.`),
+      moderar ? h('p', { class: 'small muted' }, 'Moderación de administrador: puedes editar y borrar.') : null,
+      listaDeseos(p, moderar)));
+}
+
+// ---------------------------------------------------------------------------
+// Sorteo: botón, ruleta y resultado
+// ---------------------------------------------------------------------------
+function viewSorteo() {
+  const yo = state.me;
+  const s = state.settings;
+  if (!yo.is_participant) {
+    fijarVista(h('section', { class: 'panel' }, h('h1', {}, 'Sorteo'), h('p', {}, mensaje('not_participant'))));
+    return;
+  }
+  if (!sorteoAbierto()) {
+    fijarVista(h('section', { class: 'panel stack center' },
+      h('h1', {}, 'Sorteo'),
+      h('p', { class: 'muted' }, `El sorteo se abre el ${fechaLarga(s.draw_at)}.`),
+      h('div', { class: 'row' }, contador(dateOf(s.draw_at), () => render()))));
+    return;
+  }
+
+  const area = h('div', {});
+  const estado = h('p', { class: 'sr-only', 'aria-live': 'polite' });
+  const boton = h('button', { type: 'button', class: 'btn big' }, 'Mira quién te salió');
+
+  boton.addEventListener('click', async () => {
+    boton.disabled = true;
+    estado.textContent = '';
+    const res = await api.miAmigoSecreto();
+    if (!res.ok) {
+      toast(mensaje(res.error), 'err');
+      boton.disabled = false;
+      return;
+    }
+    await mostrarRuleta(area, estado, res.receiver);
+    boton.textContent = 'Ver la ruleta otra vez';
+    boton.disabled = false;
+  });
+
+  fijarVista(h('section', { class: 'panel stack center' },
+    h('h1', {}, 'Tu amigo secreto'),
+    h('p', { class: 'muted' }, 'Es secreto: solo tú ves quién te salió. Puedes volver a verlo cuando quieras.'),
+    boton, estado, area));
+}
+
+async function mostrarRuleta(area, estado, receptor) {
+  clear(area);
+  const otros = state.profiles.filter((p) => p.is_participant && p.id !== state.me.id);
+  if (!otros.some((p) => p.id === receptor.id)) otros.push(receptor);       // por seguridad
+  const items = otros.map((p) => ({
+    id: p.id, nombre: p.display_name, color: p.avatar_color,
+    foto: p.avatar_path ? api.avatarUrl(p.avatar_path) : null,
+  }));
+  const indice = items.findIndex((it) => it.id === receptor.id);
+
+  const canvas = h('canvas', {
+    class: 'ruleta-canvas', width: 720, height: 720, role: 'img',
+    'aria-label': `Ruleta con ${items.length} participantes`,
+  });
+  area.append(h('div', { class: 'ruleta-wrap' }, canvas));
+  estado.textContent = 'Girando la ruleta…';
+
+  const imagenes = await cargarImagenes(items);
+  dibujarRuleta(canvas, items, 0, imagenes);
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const giro = girarRuleta({ canvas, items, indice, imagenes, reducido });
+  state.cleanups.push(giro.cancelar);
+
+  const termino = await giro.promesa;
+  if (!termino) return;                                      // el usuario cambió de página
+
+  cargarFuente(receptor.tema);
+  const nombre = h('div', { class: 'nombre-grande', tabindex: '-1' }, receptor.display_name);
+  clear(area);
+  area.append(h('section', { class: 'tarjeta-persona resultado pop', 'data-tema': receptor.tema },
+    avatar(receptor, 'xl'),
+    h('p', { class: 'muted' }, 'Tu amigo secreto es'),
+    nombre,
+    h('a', { class: 'btn', href: `#/amigo/${receptor.id}` }, 'Ver su lista de deseos')));
+  estado.textContent = `Tu amigo secreto es ${receptor.display_name}.`;
+  nombre.focus({ preventScroll: false });
+}
+
+// ---------------------------------------------------------------------------
+// Cuenta
+// ---------------------------------------------------------------------------
+function viewCuenta() {
+  fijarVista(
+    h('section', { class: 'panel stack' },
+      h('div', { class: 'cabecera-persona' }, avatar(state.me, 'lg'),
+        h('div', {}, h('h1', {}, state.me.display_name), h('p', { class: 'muted' }, `@${state.me.username}`))),
+      h('h2', {}, 'Mi avatar'),
+      editorApariencia(state.me, {
+        permitirTema: false,
+        onSaved: async () => { await cargar(); aplicarTemaUsuario(); await render(); },
+      })),
+    h('section', { class: 'panel stack' },
+      h('h2', {}, 'Cambiar contraseña'),
+      formClave({ forzado: false, onDone: async () => {} })));
+}
+
+// ---------------------------------------------------------------------------
+// Administración
+// ---------------------------------------------------------------------------
+const aInputLocal = (iso) => {
+  const d = new Date(iso);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
+
+async function viewAdmin() {
+  if (!state.me.is_admin) { location.replace('#/'); return; }
+  const s = state.settings;
+  const token = state.token;
+  const reveladas = await api.adminEstadoReveladas();
+  if (token !== state.token) return;                         // cambió la ruta mientras cargaba
+  const estado = reveladas.ok ? reveladas.estado : {};
+  const sorteado = reveladas.ok ? reveladas.drawn : !!s.drawn_at;
+
+  // --- Fechas y monto ---
+  const campos = {
+    draw: h('input', { type: 'datetime-local', id: 'f-draw', required: true, value: aInputLocal(s.draw_at) }),
+    event: h('input', { type: 'datetime-local', id: 'f-event', required: true, value: aInputLocal(s.event_at) }),
+    lock: h('input', { type: 'datetime-local', id: 'f-lock', required: true, value: aInputLocal(s.edit_lock_at) }),
+    monto: h('input', { type: 'number', id: 'f-monto', required: true, min: 0, step: 1000, value: String(s.min_amount) }),
+  };
+  const formFechas = h('form', {
+    class: 'stack',
+    onsubmit: async (ev) => {
+      ev.preventDefault();
+      const r = await api.adminSetSettings({
+        drawAt: new Date(campos.draw.value).toISOString(),
+        eventAt: new Date(campos.event.value).toISOString(),
+        editLockAt: new Date(campos.lock.value).toISOString(),
+        minAmount: Number.parseInt(campos.monto.value, 10),
+      });
+      if (!r.ok) { toast(mensaje(r.error), 'err'); return; }
+      toast('Fechas guardadas');
+      await cargar();
+      await render();
+    },
+  },
+  h('div', { class: 'form-grid' },
+    h('div', {}, h('label', { for: 'f-draw' }, 'Sorteo (draw_at)'), campos.draw),
+    h('div', {}, h('label', { for: 'f-event' }, 'Día del intercambio (event_at)'), campos.event),
+    h('div', {}, h('label', { for: 'f-lock' }, 'Cierre de edición (edit_lock_at)'), campos.lock),
+    h('div', {}, h('label', { for: 'f-monto' }, 'Monto mínimo (CLP)'), campos.monto)),
+  h('p', { class: 'hint' }, 'Las horas se interpretan en la zona horaria de tu dispositivo.'),
+  h('button', { type: 'submit', class: 'btn' }, 'Guardar fechas'));
+
+  // --- Estado del sorteo ---
+  const revelaron = Object.values(estado).filter(Boolean).length;
+  const total = Object.keys(estado).length;
+  const rehacer = h('button', {
+    type: 'button', class: 'btn btn-danger',
+    onclick: async () => {
+      if (!confirm('¿Rehacer el sorteo? Solo se puede si nadie ha revelado su amigo todavía.')) return;
+      const r = await api.adminRehacerSorteo();
+      if (!r.ok) { toast(mensaje(r.error), 'err'); return; }
+      toast(r.redrawn ? 'Sorteo rehecho' : 'Sorteo reiniciado: se hará a la hora fijada');
+      await cargar();
+      await render();
+    },
+  }, 'Rehacer sorteo');
+
+  const panelSorteo = h('section', { class: 'panel stack' },
+    h('h2', {}, 'Fechas y sorteo'),
+    formFechas,
+    h('p', {}, sorteado ? `Sorteo realizado. Ya revelaron ${revelaron} de ${total}.` : 'El sorteo aún no se ha realizado.'),
+    h('p', { class: 'small muted' }, 'Aquí solo ves si cada persona ya reveló, nunca a quién le salió quién.'),
+    rehacer);
+
+  // --- Participantes ---
+  const miembros = state.profiles.map((p) => {
+    cargarFuente(p.tema);
+    const clave = h('input', { type: 'password', autocomplete: 'new-password', maxlength: 72, 'aria-label': `Nueva contraseña temporal para ${p.display_name}` });
+    const check = h('input', { type: 'checkbox', checked: p.is_participant, id: `part-${p.id}` });
+    check.checked = p.is_participant;
+    check.addEventListener('change', async () => {
+      const r = await api.adminSetParticipant(p.id, check.checked);
+      if (!r.ok) { check.checked = !check.checked; toast(mensaje(r.error), 'err'); return; }
+      await cargar();
+      await render();
+    });
+    return h('details', { class: 'miembro' },
+      h('summary', {},
+        avatar(p, 'sm'),
+        h('span', { class: 'grow' }, h('strong', {}, p.display_name), ' ', h('span', { class: 'small muted' }, `@${p.username}`)),
+        p.is_admin ? h('span', { class: 'badge' }, 'admin') : null,
+        sorteado && p.is_participant ? h('span', { class: `badge${estado[p.id] ? ' si' : ''}` }, estado[p.id] ? 'reveló' : 'no ha revelado') : null,
+        !p.is_participant ? h('span', { class: 'badge' }, 'no participa') : null),
+      h('div', { class: 'detalles stack' },
+        h('div', { class: 'check' }, check, h('label', { for: `part-${p.id}` }, 'Participa en el sorteo')),
+        h('div', { class: 'row' },
+          h('a', { class: 'btn btn-ghost small', href: esYo(p.id) ? '#/mi-lista' : `#/amigo/${p.id}` }, 'Ver / moderar lista'),
+          h('button', {
+            type: 'button', class: 'btn btn-ghost small',
+            onclick: async () => {
+              const r = await api.adminUnlock(p.id);
+              toast(r.ok ? 'Usuario desbloqueado' : mensaje(r.error), r.ok ? 'ok' : 'err');
+            },
+          }, 'Desbloquear'),
+          p.avatar_path ? h('button', {
+            type: 'button', class: 'btn btn-ghost small',
+            onclick: async () => {
+              if (!confirm(`¿Quitar la foto de ${p.display_name}?`)) return;
+              const r = await api.setAppearance({ userId: esYo(p.id) ? null : p.id, clearAvatar: true });
+              if (!r.ok) { toast(mensaje(r.error), 'err'); return; }
+              await api.borrarAvatar(p.avatar_path);
+              await cargar();
+              await render();
+            },
+          }, 'Quitar foto') : null),
+        h('div', {},
+          h('label', {}, 'Restablecer contraseña (la persona deberá cambiarla al entrar)'),
+          h('div', { class: 'row' }, h('div', { class: 'grow' }, clave),
+            h('button', {
+              type: 'button', class: 'btn small',
+              onclick: async () => {
+                const r = await api.adminResetPassword(p.id, clave.value);
+                if (r.ok) { clave.value = ''; toast('Contraseña restablecida'); } else toast(mensaje(r.error), 'err');
+              },
+            }, 'Restablecer'))),
+        h('h3', {}, 'Temática y avatar'),
+        editorApariencia(p, {
+          textoBoton: 'Guardar apariencia',
+          onSaved: async () => { await cargar(); aplicarTemaUsuario(); await render(); },
+        })));
+  });
+
+  fijarVista(
+    h('h1', {}, 'Administración'),
+    panelSorteo,
+    h('section', { class: 'panel' }, h('h2', {}, 'Personas'), miembros),
+    h('section', { class: 'panel stack' },
+      h('h2', {}, 'Crear usuarios'),
+      h('p', {}, 'Los usuarios se crean con SQL en Supabase, como en Navidad: ',
+        h('code', {}, 'supabase/amigos/02_usuarios_ejemplo.sql'),
+        '. Cada persona entra con su contraseña base, la cambia y elige su temática y avatar.')));
+}
+
+// ---------------------------------------------------------------------------
+// Router
+// ---------------------------------------------------------------------------
+function actualizarNavegacion(ruta) {
+  topbar.hidden = false;
+  document.body.classList.add('has-nav');
+  topbar.querySelectorAll('.tabbar a').forEach((a) => {
+    const rol = a.dataset.role;
+    a.hidden = (rol === 'admin' && !state.me.is_admin) || (rol === 'participant' && !state.me.is_participant);
+    const actual = a.dataset.route === ruta || (a.dataset.route === '' && ruta === 'amigo');
+    if (actual) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+async function render() {
+  const token = ++state.token;
+  limpiar();
+  try {
+    if (!state.session) {
+      topbar.hidden = true;
+      document.body.classList.remove('has-nav');
+      aplicarTema(document.documentElement, TEMA_DEFECTO);
+      viewLogin();
+      return;
+    }
+    if (!state.loaded) {
+      fijarVista(h('p', { class: 'loading' }, 'Cargando…'));
+      await cargar();
+      if (token !== state.token) return;
+    }
+    if (!state.me) {
+      fijarVista(h('section', { class: 'panel narrow stack' },
+        h('h1', {}, 'Sin acceso'),
+        h('p', {}, 'Tu usuario no pertenece a Amigos.'),
+        h('button', { type: 'button', class: 'btn', onclick: cerrarSesion }, 'Salir')));
+      return;
+    }
+    aplicarTemaUsuario();
+    if (state.me.must_change_password) { viewSetup(1); return; }
+    if (!state.me.setup_done) { viewSetup(2); return; }
+
+    const [ruta = '', arg] = location.hash.replace(/^#\/?/, '').split('/');
+    actualizarNavegacion(ruta);
+    switch (ruta) {
+      case '': viewInicio(); break;
+      case 'amigo': viewAmigo(arg); break;
+      case 'mi-lista': viewMiLista(); break;
+      case 'sorteo': viewSorteo(); break;
+      case 'cuenta': viewCuenta(); break;
+      case 'admin': await viewAdmin(); break;
+      default: location.replace('#/');
+    }
+  } catch (e) {
+    console.error(e);
+    fijarVista(h('section', { class: 'panel narrow stack' },
+      h('h1', {}, 'Algo salió mal'),
+      h('p', {}, errorText(e)),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn', onclick: () => { state.loaded = false; render(); } }, 'Reintentar'),
+        h('button', { type: 'button', class: 'btn btn-ghost', onclick: cerrarSesion }, 'Salir'))));
+  }
+}
+
+async function boot() {
+  window.addEventListener('hashchange', () => { render(); });
+  document.getElementById('logout-btn').addEventListener('click', cerrarSesion);
+  state.session = await api.getSession();
+  await render();
+}
+
+boot();
