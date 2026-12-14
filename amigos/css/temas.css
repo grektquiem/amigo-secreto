@@ -24,12 +24,10 @@
 [data-tema="espacio"] {
   color-scheme: dark;
   --fondo:
-    radial-gradient(1.5px 1.5px at 20px 30px, #fff 50%, transparent 51%) 0 0 / 180px 160px,
-    radial-gradient(1px 1px at 90px 120px, #cfd8ff 50%, transparent 51%) 0 0 / 230px 210px,
-    radial-gradient(1px 1px at 140px 60px, #ffe9c7 50%, transparent 51%) 0 0 / 260px 190px,
-    radial-gradient(900px 520px at 85% -10%, rgba(124, 77, 255, .5), transparent 62%),
-    radial-gradient(700px 520px at 0% 100%, rgba(0, 160, 255, .3), transparent 62%),
-    linear-gradient(180deg, #070a1c, #150b33);
+    radial-gradient(1px 1px at 20px 30px, rgba(255,255,255,.55) 50%, transparent 51%) 0 0 / 220px 190px,
+    radial-gradient(1px 1px at 120px 100px, rgba(207,216,255,.4) 50%, transparent 51%) 0 0 / 280px 240px,
+    radial-gradient(900px 520px at 85% -10%, rgba(124, 77, 255, .3), transparent 62%),
+    linear-gradient(180deg, #070a1c, #120a2e);
   --card-fondo:
     radial-gradient(1px 1px at 30px 24px, #fff 50%, transparent 51%) 0 0 / 90px 80px,
     radial-gradient(260px 160px at 100% 0, rgba(124, 77, 255, .55), transparent 70%),
@@ -51,15 +49,20 @@
   --btn-tt: uppercase;
   --btn-weight: 700;
   --card-shadow: 0 0 24px rgba(100, 80, 255, .28);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#8b7bff,#4dd2ff 50%,#8b7bff);
+  --carta-marco-2: #cfd8ff;
+  --carta-patron: radial-gradient(1.5px 1.5px at 20% 25%,rgba(255,255,255,.9) 50%,transparent 51%),radial-gradient(1px 1px at 70% 60%,rgba(255,255,255,.8) 50%,transparent 51%),radial-gradient(1px 1px at 40% 80%,rgba(255,255,255,.7) 50%,transparent 51%),radial-gradient(120% 80% at 90% 0,rgba(124,77,255,.55),transparent 60%);
+  --carta-placa: #0d1233;
+  --carta-placa-ink: #eef0ff;
 }
 
 /* ---- Océano --------------------------------------------------------- */
 [data-tema="oceano"] {
   color-scheme: dark;
   --fondo:
-    repeating-radial-gradient(circle at 50% 130%, rgba(255, 255, 255, .07) 0 2px, transparent 2px 30px),
-    radial-gradient(600px 300px at 80% 8%, rgba(255, 255, 255, .18), transparent 65%),
-    linear-gradient(180deg, #0aa6b8 0%, #066a8c 42%, #032238 100%);
+    radial-gradient(600px 300px at 80% 8%, rgba(255, 255, 255, .1), transparent 65%),
+    linear-gradient(180deg, #0a8fa3 0%, #066088 45%, #032238 100%);
   --card-fondo:
     repeating-radial-gradient(circle at 50% 140%, rgba(255, 255, 255, .1) 0 2px, transparent 2px 18px),
     linear-gradient(170deg, #17b7c4, #0a5f82);
@@ -80,15 +83,20 @@
   --btn-tt: none;
   --btn-weight: 700;
   --card-shadow: 0 10px 24px rgba(0, 30, 50, .4);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#5ee7df,#0a6a8c 60%,#5ee7df);
+  --carta-marco-2: #effcff;
+  --carta-patron: repeating-radial-gradient(circle at 50% 130%,rgba(255,255,255,.18) 0 2px,transparent 2px 16px);
+  --carta-placa: #032238;
+  --carta-placa-ink: #effcff;
 }
 
 /* ---- Bosque --------------------------------------------------------- */
 [data-tema="bosque"] {
   color-scheme: dark;
   --fondo:
-    repeating-linear-gradient(100deg, rgba(0, 0, 0, .1) 0 14px, transparent 14px 44px),
-    radial-gradient(800px 420px at 0 0, rgba(76, 150, 84, .55), transparent 62%),
-    radial-gradient(600px 400px at 100% 100%, rgba(120, 85, 40, .35), transparent 62%),
+    repeating-linear-gradient(100deg, rgba(0, 0, 0, .05) 0 20px, transparent 20px 60px),
+    radial-gradient(800px 420px at 0 0, rgba(76, 150, 84, .35), transparent 62%),
     linear-gradient(180deg, #1a3f29, #0b1c13);
   --card-fondo:
     repeating-linear-gradient(90deg, rgba(0, 0, 0, .12) 0 6px, transparent 6px 22px),
@@ -110,16 +118,21 @@
   --btn-tt: none;
   --btn-weight: 700;
   --card-shadow: 0 6px 16px rgba(0, 0, 0, .4);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#d9b45b,#8a6a2f 50%,#d9b45b);
+  --carta-marco-2: #d9b45b;
+  --carta-patron: repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 5px,transparent 5px 18px);
+  --carta-placa: #123221;
+  --carta-placa-ink: #f2f0df;
 }
 
 /* ---- Neón gamer ----------------------------------------------------- */
 [data-tema="neon"] {
   color-scheme: dark;
   --fondo:
-    linear-gradient(rgba(0, 255, 208, .09) 1px, transparent 1px) 0 0 / 42px 42px,
-    linear-gradient(90deg, rgba(0, 255, 208, .09) 1px, transparent 1px) 0 0 / 42px 42px,
-    radial-gradient(700px 420px at 100% 0, rgba(255, 43, 214, .28), transparent 62%),
-    radial-gradient(700px 420px at 0 100%, rgba(0, 255, 208, .2), transparent 62%),
+    linear-gradient(rgba(0, 255, 208, .045) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(0, 255, 208, .045) 1px, transparent 1px) 0 0 / 48px 48px,
+    radial-gradient(700px 420px at 100% 0, rgba(255, 43, 214, .16), transparent 62%),
     #07070d;
   --card-fondo:
     linear-gradient(rgba(0, 255, 208, .1) 1px, transparent 1px) 0 0 / 22px 22px,
@@ -142,14 +155,20 @@
   --btn-tt: uppercase;
   --btn-weight: 700;
   --card-shadow: 0 0 0 1px rgba(0, 255, 208, .6), 0 0 22px rgba(0, 255, 208, .35);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#00ffd0,#ff2bd6);
+  --carta-marco-2: #00ffd0;
+  --carta-patron: linear-gradient(rgba(0,255,208,.25) 1px,transparent 1px) 0 0/10cqw 10cqw,linear-gradient(90deg,rgba(0,255,208,.25) 1px,transparent 1px) 0 0/10cqw 10cqw;
+  --carta-placa: #07070d;
+  --carta-placa-ink: #e9fff9;
 }
 
 /* ---- Retro 80 ------------------------------------------------------- */
 [data-tema="retro80"] {
   color-scheme: dark;
   --fondo:
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, .13) 0 2px, transparent 2px 38px) 0 100% / 100% 40% no-repeat,
-    linear-gradient(180deg, #2b0a4d 0%, #7a1fa2 42%, #ff3d7f 72%, #ffb347 100%);
+    radial-gradient(800px 400px at 50% 110%, rgba(255, 179, 71, .35), transparent 70%),
+    linear-gradient(180deg, #2b0a4d 0%, #6a1b93 55%, #b02a77 100%);
   --card-fondo:
     repeating-linear-gradient(0deg, rgba(255, 255, 255, .12) 0 2px, transparent 2px 14px),
     linear-gradient(180deg, #4b1480, #c2287f 80%, #ff8a3d);
@@ -170,15 +189,20 @@
   --btn-tt: uppercase;
   --btn-weight: 700;
   --card-shadow: 6px 6px 0 rgba(0, 229, 255, .8);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#ffd23f,#ff3d7f 50%,#00e5ff);
+  --carta-marco-2: #ffffff;
+  --carta-patron: repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 1.2cqw,transparent 1.2cqw 6cqw),radial-gradient(80% 50% at 50% 100%,rgba(255,179,71,.5),transparent 70%);
+  --carta-placa: #2a0a40;
+  --carta-placa-ink: #fff4ff;
 }
 
 /* ---- Pastel --------------------------------------------------------- */
 [data-tema="pastel"] {
   color-scheme: light;
   --fondo:
-    radial-gradient(circle at 20% 22%, #ffd0e4 0 7px, transparent 8px) 0 0 / 64px 64px,
-    radial-gradient(circle at 72% 62%, #cfe5ff 0 6px, transparent 7px) 0 0 / 64px 64px,
-    radial-gradient(circle at 45% 85%, #e3d6ff 0 5px, transparent 6px) 0 0 / 64px 64px,
+    radial-gradient(circle at 20% 22%, rgba(255, 208, 228, .55) 0 6px, transparent 7px) 0 0 / 96px 96px,
+    radial-gradient(circle at 72% 62%, rgba(207, 229, 255, .6) 0 5px, transparent 6px) 0 0 / 96px 96px,
     linear-gradient(180deg, #fff3f9, #ecf5ff);
   --card-fondo:
     radial-gradient(circle at 15% 25%, rgba(255, 255, 255, .8) 0 6px, transparent 7px) 0 0 / 40px 40px,
@@ -186,7 +210,7 @@
   --surface: rgba(255, 255, 255, .88);
   --surface-2: #fff;
   --ink: #4a3b52;
-  --muted: #7d6a86;
+  --muted: #66546f;
   --line: #f0cfe0;
   --accent: #ff8fb8;
   --accent-ink: #3d1a2c;
@@ -200,15 +224,20 @@
   --btn-tt: none;
   --btn-weight: 800;
   --card-shadow: 0 8px 22px rgba(255, 143, 184, .35);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#ffc9de,#cfe4ff 50%,#e3d6ff);
+  --carta-marco-2: #ffffff;
+  --carta-patron: radial-gradient(circle at 20% 25%,rgba(255,255,255,.7) 0 2.5cqw,transparent 2.6cqw) 0 0/16cqw 16cqw;
+  --carta-placa: #ffffff;
+  --carta-placa-ink: #4a3b52;
 }
 
 /* ---- Fuego ---------------------------------------------------------- */
 [data-tema="fuego"] {
   color-scheme: dark;
   --fondo:
-    radial-gradient(900px 520px at 50% 125%, #ff6a00 0%, rgba(255, 60, 0, .55) 38%, transparent 72%),
-    radial-gradient(500px 300px at 10% 110%, rgba(255, 190, 0, .35), transparent 70%),
-    linear-gradient(180deg, #120200, #3a0a00 62%, #6e1a00);
+    radial-gradient(900px 480px at 50% 125%, rgba(255, 106, 0, .5), transparent 72%),
+    linear-gradient(180deg, #120200, #3a0a00 70%, #5a1500);
   --card-fondo:
     radial-gradient(260px 160px at 50% 130%, #ff7a18, transparent 72%),
     linear-gradient(180deg, #2a0600, #5c1400);
@@ -229,12 +258,19 @@
   --btn-tt: uppercase;
   --btn-weight: 700;
   --card-shadow: 0 0 22px rgba(255, 90, 0, .4);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#ffb300,#ff3d00 55%,#7a1c00);
+  --carta-marco-2: #ffb300;
+  --carta-patron: radial-gradient(90% 60% at 50% 110%,rgba(255,122,24,.75),transparent 70%);
+  --carta-placa: #1e0600;
+  --carta-placa-ink: #ffe9c9;
 }
 
 /* ---- Minimal oscuro ------------------------------------------------- */
 [data-tema="minimal-oscuro"] {
   color-scheme: dark;
-  --fondo: #0f1115;
+  --fondo:
+    #0f1115;
   --card-fondo: #181b22;
   --surface: #171a20;
   --surface-2: #20242c;
@@ -253,6 +289,12 @@
   --btn-tt: none;
   --btn-weight: 600;
   --card-shadow: none;
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#3a3f4b,#6a7080 50%,#3a3f4b);
+  --carta-marco-2: #9aa1b2;
+  --carta-patron: none;
+  --carta-placa: #171a20;
+  --carta-placa-ink: #e8eaf0;
 }
 
 /* =====================================================================
@@ -266,13 +308,10 @@
 [data-tema="percy-jackson"] {
   color-scheme: dark;
   --fondo:
-    /* franja de meandro griego (dos filetes + barras) */
-    repeating-linear-gradient(90deg, #d9a441 0 4px, transparent 4px 14px) 0 100% / 100% 8px no-repeat,
-    linear-gradient(#d9a441, #d9a441) 0 100% / 100% 3px no-repeat,
-    linear-gradient(#d9a441, #d9a441) 0 calc(100% - 11px) / 100% 3px no-repeat,
-    /* olas */
-    radial-gradient(circle at 50% 100%, transparent 0 56%, rgba(255, 255, 255, .08) 57% 61%, transparent 62%) 0 0 / 72px 36px,
-    radial-gradient(500px 260px at 85% 0, rgba(245, 138, 31, .22), transparent 65%),
+    repeating-linear-gradient(90deg, rgba(217, 164, 65, .8) 0 4px, transparent 4px 14px) 0 100% / 100% 8px no-repeat,
+    linear-gradient(rgba(217, 164, 65, .8), rgba(217, 164, 65, .8)) 0 100% / 100% 3px no-repeat,
+    linear-gradient(rgba(217, 164, 65, .8), rgba(217, 164, 65, .8)) 0 calc(100% - 11px) / 100% 3px no-repeat,
+    radial-gradient(circle at 50% 100%, transparent 0 56%, rgba(255, 255, 255, .04) 57% 61%, transparent 62%) 0 0 / 96px 48px,
     linear-gradient(180deg, #0a5f93 0%, #07457a 45%, #031d3a 100%);
   --card-fondo:
     repeating-linear-gradient(90deg, #d9a441 0 4px, transparent 4px 14px) 0 0 / 100% 8px no-repeat,
@@ -296,15 +335,21 @@
   --btn-tt: uppercase;
   --btn-weight: 700;
   --card-shadow: 0 8px 20px rgba(0, 20, 50, .45);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#f2c14e,#d9a441 40%,#f58a1f 70%,#0b4f86);
+  --carta-marco-2: #f2c14e;
+  --carta-patron: radial-gradient(circle at 50% 100%,transparent 0 56%,rgba(255,255,255,.14) 57% 61%,transparent 62%) 0 0/16cqw 8cqw,linear-gradient(180deg,rgba(11,79,134,.0),rgba(5,43,82,.45));
+  --carta-placa: #052b52;
+  --carta-placa-ink: #fff4d6;
 }
 
 /* ---- Friends: morado, marco amarillo, naranja del sofá ---------------- */
 [data-tema="friends"] {
   color-scheme: dark;
   --fondo:
-    radial-gradient(circle at 18% 22%, #e8403a 0 9px, transparent 10px) 0 0 / 84px 84px,
-    radial-gradient(circle at 64% 58%, #2f6fdb 0 9px, transparent 10px) 0 0 / 84px 84px,
-    radial-gradient(circle at 40% 88%, #ffd23a 0 9px, transparent 10px) 0 0 / 84px 84px,
+    radial-gradient(circle at 18% 22%, rgba(232, 64, 58, .45) 0 7px, transparent 8px) 0 0 / 120px 120px,
+    radial-gradient(circle at 64% 58%, rgba(47, 111, 219, .45) 0 7px, transparent 8px) 0 0 / 120px 120px,
+    radial-gradient(circle at 40% 88%, rgba(255, 210, 58, .45) 0 7px, transparent 8px) 0 0 / 120px 120px,
     linear-gradient(180deg, #5b2a86, #3d1a63);
   --card-fondo:
     radial-gradient(circle at 15% 25%, #e8403a 0 5px, transparent 6px) 0 0 / 48px 48px,
@@ -328,20 +373,20 @@
   --btn-tt: none;
   --btn-weight: 800;
   --card-shadow: 0 0 0 3px rgba(255, 210, 58, .8), 0 8px 18px rgba(0, 0, 0, .35);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#ffd23a,#e8403a 35%,#2f6fdb 70%,#ffd23a);
+  --carta-marco-2: #ffd23a;
+  --carta-patron: radial-gradient(circle at 20% 25%,rgba(232,64,58,.55) 0 2.2cqw,transparent 2.3cqw) 0 0/18cqw 18cqw,radial-gradient(circle at 70% 70%,rgba(47,111,219,.55) 0 2.2cqw,transparent 2.3cqw) 0 0/18cqw 18cqw;
+  --carta-placa: #2f1450;
+  --carta-placa-ink: #fff7e6;
 }
 
 /* ---- One Piece: pergamino de mapa, océano, rojo, amarillo paja -------- */
 [data-tema="one-piece"] {
   color-scheme: light;
   --fondo:
-    /* línea de ruta punteada y una cruz de destino */
-    repeating-linear-gradient(90deg, #b3261e 0 9px, transparent 9px 18px) 0 36% / 100% 3px no-repeat,
-    linear-gradient(45deg, transparent 44%, #b3261e 44% 56%, transparent 56%) 86% 36% / 44px 44px no-repeat,
-    linear-gradient(-45deg, transparent 44%, #b3261e 44% 56%, transparent 56%) 86% 36% / 44px 44px no-repeat,
-    /* bordes quemados del pergamino y manchas */
-    radial-gradient(ellipse at center, transparent 55%, rgba(120, 80, 30, .4) 100%),
-    radial-gradient(260px 180px at 12% 18%, rgba(150, 100, 40, .22), transparent 70%),
-    radial-gradient(300px 200px at 90% 80%, rgba(20, 92, 140, .16), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(179, 38, 30, .5) 0 9px, transparent 9px 18px) 0 36% / 100% 3px no-repeat,
+    radial-gradient(ellipse at center, transparent 55%, rgba(120, 80, 30, .3) 100%),
     linear-gradient(180deg, #f3e2b8, #e6cd96);
   --card-fondo:
     linear-gradient(#145c8c 0 8px, transparent 8px),
@@ -364,15 +409,20 @@
   --btn-tt: none;
   --btn-weight: 700;
   --card-shadow: 0 6px 14px rgba(90, 60, 20, .35);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#145c8c,#f4c542 50%,#b3261e);
+  --carta-marco-2: #f4c542;
+  --carta-patron: repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .8cqw,transparent .8cqw 7cqw);
+  --carta-placa: #f3e2b8;
+  --carta-placa-ink: #3a2812;
 }
 
 /* ---- Cobreloa: naranja y blanco, tierra del desierto, cancha ---------- */
 [data-tema="cobreloa"] {
   color-scheme: dark;
   --fondo:
-    /* franjas de cancha */
-    repeating-linear-gradient(90deg, rgba(255, 255, 255, .045) 0 64px, rgba(0, 0, 0, .08) 64px 128px),
-    radial-gradient(900px 380px at 50% 112%, rgba(242, 106, 27, .55), transparent 70%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .025) 0 80px, rgba(0, 0, 0, .05) 80px 160px),
+    radial-gradient(900px 380px at 50% 112%, rgba(242, 106, 27, .4), transparent 70%),
     linear-gradient(180deg, #2a1810, #3d2414 60%, #5a3419);
   --card-fondo:
     repeating-linear-gradient(90deg, rgba(255, 255, 255, .06) 0 28px, rgba(0, 0, 0, .1) 28px 56px),
@@ -395,21 +445,24 @@
   --btn-tt: uppercase;
   --btn-weight: 700;
   --card-shadow: 0 6px 16px rgba(0, 0, 0, .45);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#f26a1b,#ffffff 50%,#f26a1b);
+  --carta-marco-2: #ffffff;
+  --carta-patron: repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 8cqw,rgba(0,0,0,.1) 8cqw 16cqw);
+  --carta-placa: #ffffff;
+  --carta-placa-ink: #a53d00;
 }
 
 /* ---- Stephen King: niebla, rojo sangre, impermeable amarillo ---------- */
 [data-tema="stephen-king"] {
   color-scheme: dark;
   --fondo:
-    /* globo rojo (solo gradientes) con su hilo */
+    /* globo rojo (solo gradientes) con su hilo; fondo fixed: porcentajes del viewport, por debajo de la barra */
     radial-gradient(ellipse 34px 42px at 92% 30%, #ff4a4a 0, #c1121f 55%, #6e0a12 78%, transparent 80%) no-repeat,
-    linear-gradient(rgba(255, 255, 255, .35), rgba(255, 255, 255, .35)) 92% 43% / 1px 150px no-repeat,
-    /* niebla */
-    radial-gradient(520px 260px at 15% 85%, rgba(190, 190, 200, .16), transparent 70%),
-    radial-gradient(620px 300px at 80% 65%, rgba(190, 190, 200, .12), transparent 70%),
-    radial-gradient(420px 220px at 45% 30%, rgba(190, 190, 200, .08), transparent 70%),
-    /* grano */
-    repeating-conic-gradient(rgba(255, 255, 255, .03) 0 25%, transparent 0 50%) 0 0 / 3px 3px,
+    linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .3)) 92% 43% / 1px 150px no-repeat,
+    radial-gradient(520px 260px at 15% 85%, rgba(190, 190, 200, .1), transparent 70%),
+    radial-gradient(620px 300px at 80% 65%, rgba(190, 190, 200, .07), transparent 70%),
+    repeating-conic-gradient(rgba(255, 255, 255, .02) 0 25%, transparent 0 50%) 0 0 / 3px 3px,
     linear-gradient(180deg, #050507, #101015);
   --card-fondo:
     radial-gradient(ellipse 12px 15px at 90% 16%, #ff4a4a 0, #c1121f 60%, transparent 66%) no-repeat,
@@ -433,17 +486,21 @@
   --btn-tt: none;
   --btn-weight: 700;
   --card-shadow: 0 0 0 1px rgba(193, 18, 31, .6), 0 8px 22px rgba(0, 0, 0, .6);
+  /* carta coleccionable */
+  --carta-marco: linear-gradient(135deg,#c1121f,#3a0509 50%,#c1121f);
+  --carta-marco-2: #ffd400;
+  --carta-patron: radial-gradient(70% 40% at 20% 100%,rgba(190,190,200,.3),transparent 70%),radial-gradient(60% 30% at 80% 70%,rgba(190,190,200,.2),transparent 70%),repeating-conic-gradient(rgba(255,255,255,.05) 0 25%,transparent 0 50%) 0 0/3px 3px;
+  --carta-placa: #0a0a0d;
+  --carta-placa-ink: #ffd400;
 }
 
 /* ---- Hot Wheels: pista naranja, llamas, azul, bandera a cuadros ------- */
 [data-tema="hot-wheels"] {
   color-scheme: dark;
   --fondo:
-    /* borde de bandera a cuadros */
     conic-gradient(#fff 0 25%, #111 0 50%, #fff 0 75%, #111 0) 0 100% / 20px 20px repeat-x,
-    /* líneas de velocidad */
-    repeating-linear-gradient(105deg, transparent 0 46px, rgba(255, 255, 255, .06) 46px 50px, transparent 50px 120px),
-    radial-gradient(700px 320px at 100% 0, rgba(255, 90, 0, .4), transparent 65%),
+    repeating-linear-gradient(105deg, transparent 0 60px, rgba(255, 255, 255, .035) 60px 63px, transparent 63px 150px),
+    radial-gradient(700px 320px at 100% 0, rgba(255, 90, 0, .22), transparent 65%),
     linear-gradient(180deg, #0f2d73, #081a45);
   --card-fondo:
     conic-gradient(#fff 0 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 14px 14px repeat-x,
@@ -467,4 +524,10 @@
   --btn-tt: uppercase;
   --btn-weight: 700;
   --card-shadow: 0 8px 18px rgba(0, 10, 40, .55);
+  /* carta coleccionable */
+  --carta-marco: conic-gradient(#fff 0 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/4cqw 4cqw;
+  --carta-marco-2: #ff7a00;
+  --carta-patron: repeating-linear-gradient(105deg,transparent 0 9cqw,rgba(255,255,255,.18) 9cqw 10cqw,transparent 10cqw 22cqw),linear-gradient(180deg,rgba(255,122,0,.0),rgba(255,122,0,.35));
+  --carta-placa: #0a1c4a;
+  --carta-placa-ink: #ffffff;
 }

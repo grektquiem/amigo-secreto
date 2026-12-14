@@ -8,6 +8,8 @@ import {
   PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial,
 } from './temas.js';
 import { cargarImagenes, dibujarRuleta, girarRuleta } from './ruleta.js';
+import { crearCarta, activarEfecto, crearDorso, crearCartaVolteable } from './carta.js';
+import { lanzarConfeti } from './confeti.js';
 
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
 const api = await import(DEMO ? './demo.js' : './api.js');
@@ -84,6 +86,20 @@ function avatar(p, size = 'md', fuente) {
   else el.append(inicial(p.display_name));
   return el;
 }
+
+// ---------------------------------------------------------------------------
+// Carta coleccionable de una persona (con efecto 3D que se limpia al re-renderizar)
+// ---------------------------------------------------------------------------
+const contarDeseos = (id) => state.wishes.filter((w) => w.user_id === id).length;
+
+function cartaDe(p, { interactiva = true, ...opciones } = {}) {
+  cargarFuente(p.tema);
+  const el = crearCarta(p, { fotoUrl: p.avatar_path ? api.avatarUrl(p.avatar_path) : null, ...opciones });
+  if (interactiva) state.cleanups.push(activarEfecto(el));
+  return el;
+}
+
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ---------------------------------------------------------------------------
 // Foto: validar, recortar cuadrado, redimensionar (máx. 256x256) y comprimir
@@ -177,8 +193,12 @@ function contador(hastaMs, onFin) {
     const valor = h('strong', {}, '00');
     return { k, valor, el: h('div', { class: 'unit' }, valor, h('span', {}, etiqueta)) };
   });
-  const caja = h('div', { class: 'countdown', role: 'timer', 'aria-label': 'Cuenta regresiva hasta el sorteo' },
-    unidades.map((u) => u.el));
+  const partes = [];
+  unidades.forEach((u, i) => {
+    if (i) partes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }, ':'));
+    partes.push(u.el);
+  });
+  const caja = h('div', { class: 'countdown', role: 'timer', 'aria-label': 'Cuenta regresiva hasta el sorteo' }, partes);
   const pad = (n) => String(n).padStart(2, '0');
 
   const tick = () => {
@@ -186,7 +206,16 @@ function contador(hastaMs, onFin) {
     if (ms <= 0) { onFin(); return false; }
     const t = Math.floor(ms / 1000);
     const v = [Math.floor(t / 86400), Math.floor((t % 86400) / 3600), Math.floor((t % 3600) / 60), t % 60];
-    unidades.forEach((u, i) => { u.valor.textContent = pad(v[i]); });
+    unidades.forEach((u, i) => {
+      const nuevo = pad(v[i]);
+      if (u.valor.textContent === nuevo) return;
+      u.valor.textContent = nuevo;
+      if (u.k === 'seg') {                                    // animación sutil al cambiar los segundos
+        u.valor.classList.remove('tic');
+        void u.valor.offsetWidth;
+        u.valor.classList.add('tic');
+      }
+    });
     return true;
   };
   if (tick()) {
@@ -211,15 +240,13 @@ function editorApariencia(target, { textoBoton = 'Guardar', onSaved, permitirTem
 
   const temaEnviar = () => (permitirTema ? draft.tema : null);   // sin permiso: la temática no se toca
   cargarFuente(draft.tema);
-  const prev = h('div', { class: 'vista-previa tarjeta-persona' });
-  const pintarPrev = () => {
+  const prev = h('div', { class: 'vista-previa-carta' });
+  const pintarPrev = () => {                                  // la carta propia, actualizándose en vivo
     clear(prev);
-    prev.setAttribute('data-tema', draft.tema);
-    const base = { display_name: target.display_name, avatar_color: draft.color };
-    prev.append(
-      avatar(base, 'lg', draft.modo === 'foto' ? draft.previewUrl : null),
-      h('div', {}, h('strong', {}, target.display_name), h('div', { class: 'small muted' }, temaPorId(draft.tema).nombre)),
-    );
+    cargarFuente(draft.tema);
+    prev.append(crearCarta(
+      { display_name: target.display_name, avatar_color: draft.color, tema: draft.tema },
+      { fotoUrl: draft.modo === 'foto' ? draft.previewUrl : null, propio, tam: 'md' }));
   };
 
   // Temáticas: cada opción se ve con su propio estilo
@@ -378,7 +405,7 @@ function viewLogin() {
   const usuario = h('input', { type: 'text', id: 'usuario', autocomplete: 'username', required: true, maxlength: 30, autocapitalize: 'none', spellcheck: 'false' });
   const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'current-password', required: true, maxlength: 72 });
   const msg = h('p', { class: 'error', role: 'alert' });
-  const boton = h('button', { type: 'submit', class: 'btn btn-block' }, 'Entrar');
+  const boton = h('button', { type: 'submit', class: 'btn btn-principal btn-block big' }, 'Entrar');
 
   const entrar = async () => {
     msg.textContent = '';
@@ -417,11 +444,21 @@ function viewLogin() {
         onclick: () => { usuario.value = u; clave.value = api.demoInfo.clave; entrar(); },
       }, u))));
 
-  fijarVista(h('section', { class: 'panel narrow stack' },
+  const abanico = h('div', { class: 'abanico', 'aria-hidden': 'true' },
+    [-28, -14, 0, 14, 28].map((grados, i) => {
+      const dorso = crearDorso({ tam: 'sm' });
+      dorso.style.setProperty('--r', `${grados}deg`);
+      dorso.style.setProperty('--d', `${i * 0.35}s`);
+      dorso.style.zIndex = String(i < 3 ? i : 4 - i);
+      return dorso;
+    }));
+
+  fijarVista(h('div', { class: 'login' },
+    abanico,
     h('h1', {}, 'Amigos'),
-    h('p', { class: 'muted' }, 'Amigo secreto: entra con tu usuario y contraseña.'),
-    form, demo));
-  usuario.focus();
+    h('p', { class: 'lema' }, 'Tu amigo secreto te espera'),
+    h('section', { class: 'panel stack' }, form, demo)));
+  usuario.focus({ preventScroll: true });
 }
 
 function viewSetup(paso) {
@@ -454,55 +491,44 @@ function viewInicio() {
   const s = state.settings;
   const yo = state.me;
   const participantes = state.profiles.filter((p) => p.is_participant);
-  participantes.forEach((p) => cargarFuente(p.tema));
+  const abierto = sorteoAbierto();
+  const chip = (texto) => h('span', { class: 'chip' }, texto);
 
-  const cabecera = h('section', { class: 'panel stack' },
-    h('div', { class: 'hero' },
-      h('div', {},
-        h('h1', {}, `Hola, ${yo.display_name}`),
-        h('p', { class: 'muted' }, `Intercambio: ${fechaLarga(s.event_at)} · Monto mínimo ${fmtCLP(s.min_amount)}`)),
-      sorteoAbierto() ? null : h('div', {}, h('p', { class: 'small muted' }, 'Falta para el sorteo'),
-        contador(dateOf(s.draw_at), () => render()))),
-    sorteoAbierto() && yo.is_participant
-      ? h('a', { class: 'btn big', href: '#/sorteo' }, 'Mira quién te salió') : null,
-    !sorteoAbierto() ? h('p', { class: 'small muted' }, `El sorteo es el ${fechaLarga(s.draw_at)}`) : null);
+  const hero = h('section', { class: 'panel hero-sorteo' },
+    h('h1', {}, `Hola, ${yo.display_name}`),
+    h('p', { class: 'fecha' }, abierto ? 'El sorteo ya se abrió.' : `Falta para el sorteo · ${fechaLarga(s.draw_at)}`),
+    abierto ? null : contador(dateOf(s.draw_at), () => render()),
+    abierto && yo.is_participant
+      ? h('a', { class: 'btn big btn-revelar', href: '#/sorteo' }, 'Mira quién te salió') : null,
+    h('div', { class: 'meta' },
+      chip(`Intercambio: ${fechaLarga(s.event_at)}`),
+      chip(`Monto mínimo ${fmtCLP(s.min_amount)}`)));
 
-  const tarjetas = participantes.map((p) => {
-    const n = state.wishes.filter((w) => w.user_id === p.id).length;
+  const cartas = participantes.map((p, i) => {
     const propio = esYo(p.id);
-    return h('li', {},
-      h('a', {
-        class: `persona${propio ? ' yo' : ''}`, 'data-tema': p.tema,
-        href: propio ? '#/mi-lista' : `#/amigo/${p.id}`,
-        'aria-label': `${p.display_name}${propio ? ' (tú)' : ''}: ver lista de deseos`,
-      },
-      avatar(p, 'lg'),
-      h('span', { class: 'nombre' }, p.display_name),
-      h('span', { class: 'detalle' }, propio ? 'Tu lista' : n ? `${n} ${n === 1 ? 'deseo' : 'deseos'}` : 'Sin deseos aún')));
+    const li = h('li', {}, cartaDe(p, {
+      deseos: contarDeseos(p.id), propio, href: propio ? '#/mi-lista' : `#/amigo/${p.id}`, tam: 'md',
+    }));
+    li.style.setProperty('--i', String(i));
+    return li;
   });
 
-  fijarVista(cabecera,
-    h('h2', {}, 'Participantes'),
-    tarjetas.length ? h('ul', { class: 'grid-personas' }, tarjetas) : h('p', { class: 'muted' }, 'Aún no hay participantes.'));
+  fijarVista(hero,
+    h('div', { class: 'titulo-seccion' }, h('h2', {}, 'La colección'),
+      h('span', { class: 'muted small' }, `${participantes.length} cartas`)),
+    cartas.length ? h('ul', { class: 'coleccion' }, cartas) : h('p', { class: 'muted' }, 'Aún no hay participantes.'));
 }
 
 // ---------------------------------------------------------------------------
 // Lista de deseos
 // ---------------------------------------------------------------------------
-function textoDeseo(w) {
-  return h('div', { class: 'body' },
-    h('div', { class: 'titulo' }, w.title),
-    w.url ? h('div', {}, h('a', { href: w.url, target: '_blank', rel: 'noopener noreferrer' }, domainOf(w.url) || 'Ver link')) : null,
-    w.notes ? h('div', { class: 'small muted' }, w.notes) : null);
-}
-
 function formDeseo({ owner, wish, position, onCancel }) {
   const titulo = h('input', { type: 'text', required: true, maxlength: 80, value: wish ? wish.title : '', 'aria-label': 'Título del deseo' });
   const url = h('input', { type: 'text', maxlength: 500, value: wish && wish.url ? wish.url : '', placeholder: 'https://…', 'aria-label': 'Link (opcional)' });
   const notas = h('textarea', { maxlength: 200, 'aria-label': 'Notas (opcional)' }, wish && wish.notes ? wish.notes : '');
   const boton = h('button', { type: 'submit', class: 'btn small' }, 'Guardar');
   return h('form', {
-    class: 'wish stack',
+    class: 'ficha ficha-form stack',
     onsubmit: async (ev) => {
       ev.preventDefault();
       let link = null;
@@ -540,19 +566,32 @@ function listaDeseos(owner, puedeEditar) {
 
   const pintar = () => {
     clear(caja);
+    if (!lista.length) {
+      caja.append(puedeEditar
+        ? h('div', { class: 'vacio-msg' }, h('strong', {}, 'Tu carta aún no tiene deseos'),
+          'Cuéntale a tu amigo secreto qué te haría feliz: tienes 3 espacios.')
+        : h('div', { class: 'vacio-msg' }, h('strong', {}, 'Esta carta todavía está en blanco'),
+          'Seguro anda pensando qué pedir. Vuelve más tarde.'));
+    }
     for (const pos of [1, 2, 3]) {
       const w = lista.find((x) => x.position === pos);
       let el = null;
       if (w) {
-        el = h('div', { class: 'wish' },
-          h('span', { class: 'num', 'aria-hidden': 'true' }, String(pos)),
-          h('div', { class: 'body' },
-            textoDeseo(w),
-            puedeEditar ? h('div', { class: 'acciones' },
-              h('button', { type: 'button', class: 'btn btn-ghost small', onclick: () => editar(w, pos) }, 'Editar'),
-              pos > 1 ? h('button', { type: 'button', class: 'btn btn-ghost small', 'aria-label': `Subir "${w.title}"`, onclick: () => mover(w, lista, -1) }, 'Subir') : null,
-              pos < 3 ? h('button', { type: 'button', class: 'btn btn-ghost small', 'aria-label': `Bajar "${w.title}"`, onclick: () => mover(w, lista, 1) }, 'Bajar') : null,
-              h('button', {
+        const dominio = domainOf(w.url);
+        el = h('div', { class: 'ficha' },
+          h('span', { class: 'ficha-num', 'aria-hidden': 'true' }, String(pos)),
+          h('div', { class: 'cuerpo' },
+            h('div', { class: 'titulo' }, w.title),
+            w.notes ? h('div', { class: 'notas' }, w.notes) : null,
+            h('div', { class: 'acciones' },
+              w.url ? h('a', {
+                class: 'btn btn-ghost small', href: w.url, target: '_blank', rel: 'noopener noreferrer',
+                'aria-label': `Ver "${w.title}"${dominio ? ` en ${dominio}` : ''}`,
+              }, `Ver${dominio ? ` · ${dominio}` : ''}`) : null,
+              puedeEditar ? h('button', { type: 'button', class: 'btn btn-ghost small', onclick: () => editar(w, pos) }, 'Editar') : null,
+              puedeEditar && pos > 1 ? h('button', { type: 'button', class: 'btn btn-ghost small', 'aria-label': `Subir "${w.title}"`, onclick: () => mover(w, lista, -1) }, 'Subir') : null,
+              puedeEditar && pos < 3 ? h('button', { type: 'button', class: 'btn btn-ghost small', 'aria-label': `Bajar "${w.title}"`, onclick: () => mover(w, lista, 1) }, 'Bajar') : null,
+              puedeEditar ? h('button', {
                 type: 'button', class: 'btn btn-danger small',
                 onclick: async () => {
                   if (!confirm(`¿Borrar "${w.title}"?`)) return;
@@ -561,11 +600,11 @@ function listaDeseos(owner, puedeEditar) {
                   await refrescarDeseos();
                   await render();
                 },
-              }, 'Borrar')) : null));
+              }, 'Borrar') : null)));
       } else if (puedeEditar) {
-        el = h('div', { class: 'wish vacio' },
-          h('span', { class: 'num', 'aria-hidden': 'true' }, String(pos)),
-          h('div', { class: 'body' },
+        el = h('div', { class: 'ficha libre' },
+          h('span', { class: 'ficha-num', 'aria-hidden': 'true' }, String(pos)),
+          h('div', { class: 'cuerpo' },
             h('div', {}, 'Espacio libre'),
             h('div', { class: 'acciones' },
               h('button', { type: 'button', class: 'btn small', onclick: () => editar(null, pos) }, 'Agregar deseo'))));
@@ -573,7 +612,6 @@ function listaDeseos(owner, puedeEditar) {
       slots[pos] = el;
       if (el) caja.append(el);
     }
-    if (!puedeEditar && !lista.length) caja.append(h('p', { class: 'muted' }, 'Todavía no agregó deseos.'));
   };
 
   function editar(wish, position) {
@@ -590,29 +628,31 @@ function listaDeseos(owner, puedeEditar) {
 function viewMiLista() {
   if (!state.me.is_participant) { fijarVista(h('section', { class: 'panel' }, h('p', {}, 'No participas en el sorteo, así que no tienes lista.'))); return; }
   const bloqueada = isLocked();
-  fijarVista(h('section', { class: 'panel' },
-    h('h1', {}, 'Mi lista de deseos'),
-    h('p', { class: 'muted' }, `Hasta 3 deseos. Monto mínimo del regalo: ${fmtCLP(state.settings.min_amount)}.`),
-    bloqueada ? h('p', { class: 'error' }, 'La edición está cerrada: ya no puedes cambiar tu lista.')
-      : h('p', { class: 'small muted' }, `Podrás editarla hasta el ${fechaLarga(state.settings.edit_lock_at)}.`),
-    listaDeseos(state.me, !bloqueada)));
+  fijarVista(
+    h('div', { class: 'perfil-cabecera' },
+      cartaDe(state.me, { propio: true, deseos: contarDeseos(state.me.id), tam: 'md' }),
+      h('div', {},
+        h('h1', {}, 'Mi lista de deseos'),
+        h('p', { class: 'muted' }, `Hasta 3 deseos. Monto mínimo del regalo: ${fmtCLP(state.settings.min_amount)}.`),
+        bloqueada ? h('p', { class: 'error' }, 'La edición está cerrada: ya no puedes cambiar tu lista.')
+          : h('p', { class: 'small muted' }, `Podrás editarla hasta el ${fechaLarga(state.settings.edit_lock_at)}.`))),
+    h('section', { class: 'panel' }, listaDeseos(state.me, !bloqueada)));
 }
 
 function viewAmigo(id) {
   const p = perfilDe(id);
   if (!p) { fijarVista(h('section', { class: 'panel' }, h('p', {}, 'No se encontró a esa persona.'), h('a', { class: 'btn', href: '#/' }, 'Volver'))); return; }
   if (esYo(p.id)) { location.replace('#/mi-lista'); return; }
-  cargarFuente(p.tema);
   const moderar = state.me.is_admin;
   fijarVista(
-    h('p', {}, h('a', { href: '#/' }, '← Volver a todos')),
-    h('section', { class: 'tarjeta-persona', 'data-tema': p.tema },
-      h('div', { class: 'cabecera-persona' }, avatar(p, 'lg'),
-        h('div', {}, h('h1', {}, p.display_name), h('p', { class: 'muted' }, 'Lista de deseos')))),
-    h('section', { class: 'panel' },
-      h('p', { class: 'muted small' }, `Monto mínimo del regalo: ${fmtCLP(state.settings.min_amount)}.`),
-      moderar ? h('p', { class: 'small muted' }, 'Moderación de administrador: puedes editar y borrar.') : null,
-      listaDeseos(p, moderar)));
+    h('a', { class: 'vinculo-volver', href: '#/' }, '← Volver a la colección'),
+    h('div', { class: 'perfil-cabecera' },
+      cartaDe(p, { deseos: contarDeseos(p.id), tam: 'md' }),
+      h('div', {},
+        h('h1', {}, `Deseos de ${p.display_name}`),
+        h('p', { class: 'muted' }, `Monto mínimo del regalo: ${fmtCLP(state.settings.min_amount)}.`),
+        moderar ? h('p', { class: 'small muted' }, 'Moderación de administrador: puedes editar y borrar.') : null)),
+    h('section', { class: 'panel' }, listaDeseos(p, moderar)));
 }
 
 // ---------------------------------------------------------------------------
@@ -626,16 +666,17 @@ function viewSorteo() {
     return;
   }
   if (!sorteoAbierto()) {
-    fijarVista(h('section', { class: 'panel stack center' },
+    fijarVista(h('section', { class: 'panel hero-sorteo' },
       h('h1', {}, 'Sorteo'),
-      h('p', { class: 'muted' }, `El sorteo se abre el ${fechaLarga(s.draw_at)}.`),
-      h('div', { class: 'row' }, contador(dateOf(s.draw_at), () => render()))));
+      h('p', { class: 'fecha' }, `El sorteo se abre el ${fechaLarga(s.draw_at)}.`),
+      contador(dateOf(s.draw_at), () => render())));
     return;
   }
 
   const area = h('div', {});
   const estado = h('p', { class: 'sr-only', 'aria-live': 'polite' });
-  const boton = h('button', { type: 'button', class: 'btn big' }, 'Mira quién te salió');
+  const boton = h('button', { type: 'button', class: 'btn big btn-revelar btn-ruleta' }, 'Mira quién te salió');
+  const panel = h('section', { class: 'panel stack center' });
 
   boton.addEventListener('click', async () => {
     boton.disabled = true;
@@ -646,15 +687,21 @@ function viewSorteo() {
       boton.disabled = false;
       return;
     }
-    await mostrarRuleta(area, estado, res.receiver);
+    panel.classList.add('revelando');                         // oculta texto y botón: la escena queda centrada
+    const termino = await mostrarRuleta(area, estado, res.receiver);
+    if (!termino) return;
     boton.textContent = 'Ver la ruleta otra vez';
+    boton.classList.remove('btn-revelar', 'big');
+    boton.classList.add('btn-ghost');
     boton.disabled = false;
+    area.querySelector('.resultado-carta')?.append(boton);   // al final: primero la lista, luego repetir
   });
 
-  fijarVista(h('section', { class: 'panel stack center' },
-    h('h1', {}, 'Tu amigo secreto'),
-    h('p', { class: 'muted' }, 'Es secreto: solo tú ves quién te salió. Puedes volver a verlo cuando quieras.'),
-    boton, estado, area));
+  panel.append(
+    h('h1', { class: 'intro-sorteo' }, 'Tu amigo secreto'),
+    h('p', { class: 'muted intro-sorteo' }, 'Es secreto: solo tú ves quién te salió. Puedes volver a verlo cuando quieras.'),
+    boton, estado, area);
+  fijarVista(panel);
 }
 
 async function mostrarRuleta(area, estado, receptor) {
@@ -671,28 +718,45 @@ async function mostrarRuleta(area, estado, receptor) {
     class: 'ruleta-canvas', width: 720, height: 720, role: 'img',
     'aria-label': `Ruleta con ${items.length} participantes`,
   });
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const centrar = (el) => el.scrollIntoView({ block: 'center', behavior: reducido ? 'auto' : 'smooth' });
   area.append(h('div', { class: 'ruleta-wrap' }, canvas));
   estado.textContent = 'Girando la ruleta…';
+  centrar(area);
 
   const imagenes = await cargarImagenes(items);
   dibujarRuleta(canvas, items, 0, imagenes);
-  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const giro = girarRuleta({ canvas, items, indice, imagenes, reducido });
   state.cleanups.push(giro.cancelar);
 
   const termino = await giro.promesa;
-  if (!termino) return;                                      // el usuario cambió de página
+  if (!termino) return false;                                // el usuario cambió de página
 
   cargarFuente(receptor.tema);
-  const nombre = h('div', { class: 'nombre-grande', tabindex: '-1' }, receptor.display_name);
+  await dormir(150);                                         // deja cargar la fuente de la temática
+  const volteable = crearCartaVolteable(receptor, {
+    fotoUrl: receptor.avatar_path ? api.avatarUrl(receptor.avatar_path) : null,
+    deseos: contarDeseos(receptor.id),
+  });
   clear(area);
-  area.append(h('section', { class: 'tarjeta-persona resultado pop', 'data-tema': receptor.tema },
-    avatar(receptor, 'xl'),
+  area.append(h('section', { class: 'resultado-carta' },
     h('p', { class: 'muted' }, 'Tu amigo secreto es'),
-    nombre,
-    h('a', { class: 'btn', href: `#/amigo/${receptor.id}` }, 'Ver su lista de deseos')));
+    volteable.el));
+  centrar(volteable.el);                                     // la carta completa a la vista ANTES del volteo
+  await dormir(reducido ? 100 : 600);
+  await volteable.voltear();                                 // volteo 3D (~0,8 s)
+  state.cleanups.push(activarEfecto(volteable.carta));
+
+  const estilo = getComputedStyle(volteable.carta);
+  const colores = [estilo.getPropertyValue('--accent').trim(), estilo.getPropertyValue('--accent-2').trim(),
+    estilo.getPropertyValue('--carta-marco-2').trim(), receptor.avatar_color, '#ffffff'].filter(Boolean);
+  state.cleanups.push(lanzarConfeti({ colores }).cancelar);  // ~2 s, se limpia solo
+
+  const enlace = h('a', { class: 'btn big', href: `#/amigo/${receptor.id}` }, 'Ver su lista de deseos');
+  area.querySelector('.resultado-carta').append(enlace);
   estado.textContent = `Tu amigo secreto es ${receptor.display_name}.`;
-  nombre.focus({ preventScroll: false });
+  enlace.focus({ preventScroll: true });
+  return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -701,8 +765,8 @@ async function mostrarRuleta(area, estado, receptor) {
 function viewCuenta() {
   fijarVista(
     h('section', { class: 'panel stack' },
-      h('div', { class: 'cabecera-persona' }, avatar(state.me, 'lg'),
-        h('div', {}, h('h1', {}, state.me.display_name), h('p', { class: 'muted' }, `@${state.me.username}`))),
+      h('h1', {}, state.me.display_name),
+      h('p', { class: 'muted' }, `@${state.me.username}`),
       h('h2', {}, 'Mi avatar'),
       editorApariencia(state.me, {
         permitirTema: false,
@@ -874,6 +938,7 @@ async function render() {
     if (!state.session) {
       topbar.hidden = true;
       document.body.classList.remove('has-nav');
+      document.body.classList.add('en-login');
       aplicarTema(document.documentElement, TEMA_DEFECTO);
       viewLogin();
       return;
@@ -890,6 +955,7 @@ async function render() {
         h('button', { type: 'button', class: 'btn', onclick: cerrarSesion }, 'Salir')));
       return;
     }
+    document.body.classList.remove('en-login');
     aplicarTemaUsuario();
     if (state.me.must_change_password) { viewSetup(1); return; }
     if (!state.me.setup_done) { viewSetup(2); return; }

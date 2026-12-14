@@ -1,0 +1,142 @@
+// Carta coleccionable: pieza base de la interfaz.
+//  - crearCarta(perfil, opciones): arma la carta (marco, arte, placa con el nombre, pie).
+//  - activarEfecto(carta): inclinación 3D y brillo holográfico con pointer events.
+//  - crearDorso(): dorso común de todas las cartas.
+//  - crearCartaVolteable(perfil, opciones): dorso que se voltea en 3D y muestra la carta.
+// Los colores del marco, la placa y el patrón vienen de css/temas.css (--carta-*).
+// Todo el texto se inserta como texto (nunca innerHTML) y los estilos dinámicos usan CSSOM (CSP).
+import { h } from '../../js/ui.js';
+import { temaPorId, colorValido, COLOR_DEFECTO, tintaSobre, inicial } from './temas.js';
+
+export const INCLINACION_MAX = 12;           // grados
+export const VOLTEO_MS = 800;                // duración del volteo (debe coincidir con .flip-in en amigos.css)
+
+const limitar = (v, min, max) => Math.min(max, Math.max(min, v));
+const prefiereReducido = () =>
+  typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Arma una carta. `perfil`: { display_name, avatar_color, tema }.
+ * opciones: fotoUrl, deseos (número o null), propio, href (la hace un enlace), tam ('sm'|'md'|'lg').
+ */
+export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = false, href = null, tam = 'md' } = {}) {
+  const tema = temaPorId(perfil.tema);
+  const color = colorValido(perfil.avatar_color) ? perfil.avatar_color : COLOR_DEFECTO;
+
+  const arte = h('div', { class: 'carta-arte' });
+  arte.style.setProperty('--av', color);
+  arte.style.setProperty('--av-ink', tintaSobre(color));
+  if (fotoUrl) arte.append(h('img', { src: fotoUrl, alt: '', decoding: 'async', draggable: 'false' }));
+  else arte.append(h('span', { class: 'carta-inicial', 'aria-hidden': 'true' }, inicial(perfil.display_name)));
+
+  const textoDeseos = deseos == null ? null
+    : deseos === 0 ? 'Sin deseos' : `${deseos} ${deseos === 1 ? 'deseo' : 'deseos'}`;
+
+  const cara = h('div', { class: 'carta-cara' },
+    arte,
+    h('div', { class: 'carta-placa' }, h('span', { class: 'carta-nombre' }, perfil.display_name)),
+    h('div', { class: 'carta-pie' },
+      h('span', {}, tema.nombre),
+      textoDeseos ? h('span', {}, textoDeseos) : null));
+
+  const interior = h('div', { class: 'carta-in' },
+    h('div', { class: 'carta-marco' }, cara),
+    propio ? h('span', { class: 'carta-tu' }, 'Tú') : null,
+    h('span', { class: 'carta-brillo', 'aria-hidden': 'true' }));
+
+  const etiqueta = `${perfil.display_name}, ${tema.nombre}${textoDeseos ? `, ${textoDeseos}` : ''}${propio ? ' (tú)' : ''}`;
+  return h(href ? 'a' : 'div', {
+    class: `carta carta-${tam}`,
+    'data-tema': perfil.tema,
+    href,
+    role: href ? null : 'group',
+    'aria-label': href ? `${etiqueta}: ver lista de deseos` : etiqueta,
+  }, interior);
+}
+
+/**
+ * Inclinación 3D (máx. INCLINACION_MAX°) y brillo que siguen al puntero (mouse o dedo).
+ * Solo escucha eventos sobre la propia carta. Devuelve la función que limpia todo.
+ * Con prefers-reduced-motion: sin inclinación, solo un brillo estático leve.
+ */
+export function activarEfecto(carta, { reducido = prefiereReducido() } = {}) {
+  if (reducido) {
+    carta.classList.add('carta-estatica');
+    return () => carta.classList.remove('carta-estatica');
+  }
+  const interior = carta.querySelector('.carta-in');
+  if (!interior) return () => {};
+  let raf = 0;
+  let ultimo = null;
+
+  const aplicar = () => {
+    raf = 0;
+    if (!ultimo) return;
+    const r = carta.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const px = limitar((ultimo.x - r.left) / r.width, 0, 1);
+    const py = limitar((ultimo.y - r.top) / r.height, 0, 1);
+    interior.style.setProperty('--ry', `${((px - 0.5) * 2 * INCLINACION_MAX).toFixed(2)}deg`);
+    interior.style.setProperty('--rx', `${(-(py - 0.5) * 2 * INCLINACION_MAX).toFixed(2)}deg`);
+    interior.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+    interior.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+    carta.classList.add('carta-activa');
+  };
+  const mover = (ev) => {
+    ultimo = { x: ev.clientX, y: ev.clientY };
+    if (!raf) raf = requestAnimationFrame(aplicar);
+  };
+  const soltar = () => {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0;
+    ultimo = null;
+    carta.classList.remove('carta-activa');
+    interior.style.setProperty('--rx', '0deg');         // vuelve suave (transition en CSS)
+    interior.style.setProperty('--ry', '0deg');
+  };
+
+  carta.addEventListener('pointerenter', mover);
+  carta.addEventListener('pointermove', mover);
+  carta.addEventListener('pointerdown', mover);
+  carta.addEventListener('pointerleave', soltar);
+  carta.addEventListener('pointercancel', soltar);
+  carta.addEventListener('pointerup', soltar);
+  return () => {
+    soltar();
+    carta.removeEventListener('pointerenter', mover);
+    carta.removeEventListener('pointermove', mover);
+    carta.removeEventListener('pointerdown', mover);
+    carta.removeEventListener('pointerleave', soltar);
+    carta.removeEventListener('pointercancel', soltar);
+    carta.removeEventListener('pointerup', soltar);
+  };
+}
+
+/** Dorso común: patrón geométrico, "Amigos" y un signo de interrogación. */
+export function crearDorso({ tam = 'md' } = {}) {
+  return h('div', { class: `carta carta-dorso carta-${tam}`, role: 'img', 'aria-label': 'Carta boca abajo' },
+    h('div', { class: 'carta-in' },
+      h('div', { class: 'carta-marco' },
+        h('div', { class: 'carta-cara' },
+          h('div', { class: 'dorso-patron' }),
+          h('div', { class: 'dorso-emblema' },
+            h('span', { class: 'dorso-signo', 'aria-hidden': 'true' }, '?'),
+            h('span', { class: 'dorso-marca' }, 'Amigos'))))));
+}
+
+/**
+ * Carta que empieza boca abajo. voltear() la gira en 3D (VOLTEO_MS) y devuelve una promesa
+ * que se resuelve al terminar. `carta` es la carta de la cara visible (para activarle el efecto).
+ */
+export function crearCartaVolteable(perfil, opciones = {}) {
+  const frente = crearCarta(perfil, { ...opciones, tam: 'lg' });
+  const caja = h('div', { class: 'carta-flip' },
+    h('div', { class: 'flip-in' },
+      h('div', { class: 'flip-cara flip-dorso' }, crearDorso({ tam: 'lg' })),
+      h('div', { class: 'flip-cara flip-frente' }, frente)));
+  const voltear = () => new Promise((resolve) => {
+    caja.classList.add('volteada');
+    setTimeout(resolve, prefiereReducido() ? 0 : VOLTEO_MS);
+  });
+  return { el: caja, carta: frente, voltear };
+}
