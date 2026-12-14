@@ -1,7 +1,7 @@
 ---
 titulo: Estado de la app Amigos
 tipo: estado
-descripcion: Qué está construido y probado de Amigos y qué falta para publicarla (SQL sin ejecutar, función sin desplegar, sin commit)
+descripcion: Amigos publicada en GitHub Pages con su login en Supabase; qué se comprobó y qué falta probar con usuarios reales
 estado: reciente
 valido_hasta: 2027-01-15
 tags: [amigos, despliegue]
@@ -9,10 +9,11 @@ alias: [pendientes amigos, publicar amigos]
 ---
 Al 2026-12-14:
 
-- Hecho: la app en `amigos/` con demo (`?demo=1`, clave `demo`), los SQL en `supabase/amigos/` (01 esquema, 02 usuarios, 03 pruebas del sorteo), `supabase/04_aislar_navidad.sql` y `supabase/functions/login-amigos/`. Los pasos están en `amigos/LEEME.md`.
-- Hay 14 temáticas: 6 de los amigos (percy-jackson, friends, one-piece, cobreloa, stephen-king, hot-wheels) y 8 genéricas.
-- Probado: las pruebas JS de la ruleta y del sorteo, y la demo en el navegador (temáticas, panel, admin, ruleta ≤ 5 s). Reviewer revisó la seguridad y se corrigió la carrera entre revelar y rehacer.
-- **Sin probar:** ningún SQL se ha ejecutado en Supabase y la Edge Function no está desplegada. No hay commit.
-- El globo rojo de stephen-king se movió a 92% 30% (fondo fixed) para que no tape la barra superior.
+- Publicada: https://grektquiem.github.io/amigo-secreto/amigos/ (PR grektquiem/amigo-secreto#1 unido a main). Ojo: el repo se llama `amigo-secreto`, no `buzon-navidad` como dice el README.
+- El usuario corrió en Supabase 04 → 01 → 03 → 02 desde el SQL Editor y expuso el esquema `amigos` en Data API (sin tocar los toggles por tabla ni por función).
+- `login-amigos` está desplegada con la CLI (`supabase functions deploy login-amigos --no-verify-jwt --use-api --yes`). En agente la CLI exige `--yes`. Probada: un usuario inventado da 401 invalid y un origen ajeno da 403. `ALLOWED_ORIGINS` ya existía y lo comparte con `login`.
+- Trampa: crear la función desde el panel le pone un slug automático (`smart-handler`), y renombrarla no cambia la URL. Se borró.
+- CLI de Supabase instalada con Scoop y la carpeta vinculada al proyecto `buzon-navidad`.
+- **Falta comprobar:** login real con un usuario de verdad (solo el usuario tiene las claves), que los 7 perfiles se crearon, los ajustes de Auth (signup y anónimos apagados) y fijar la fecha del sorteo como admin.
 
 Contexto de las decisiones: [[app-amigos-arquitectura]].
