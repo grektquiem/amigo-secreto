@@ -5,7 +5,7 @@ import {
 } from '../../js/ui.js';
 import {
   TEMAS, TEMA_DEFECTO, temaValido, temaPorId, aplicarTema, cargarFuente,
-  PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial,
+  PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial, colorEfectivo,
 } from './temas.js';
 import { cargarImagenes, dibujarRuleta, girarRuleta } from './ruleta.js';
 import { crearCarta, activarEfecto, crearDorso, crearCartaVolteable } from './carta.js';
@@ -78,7 +78,7 @@ function fijarVista(...nodos) {
 // ---------------------------------------------------------------------------
 function avatar(p, size = 'md', fuente) {
   const url = fuente !== undefined ? fuente : (p.avatar_path ? api.avatarUrl(p.avatar_path) : null);
-  const color = colorValido(p.avatar_color) ? p.avatar_color : COLOR_DEFECTO;
+  const color = colorEfectivo(p, !!url);                     // sin color propio: el acento de su temática
   const el = h('span', { class: `avatar av-${size}`, role: 'img', 'aria-label': `Avatar de ${p.display_name}` });
   el.style.setProperty('--av', color);                       // CSSOM: permitido por la CSP
   el.style.setProperty('--av-ink', tintaSobre(color));
@@ -90,11 +90,17 @@ function avatar(p, size = 'md', fuente) {
 // ---------------------------------------------------------------------------
 // Carta coleccionable de una persona (con efecto 3D que se limpia al re-renderizar)
 // ---------------------------------------------------------------------------
+// El RPC del sorteo no trae setup_done: se toma de la lista de perfiles.
+const perfilCompleto = (p) => {
+  const base = state.profiles.find((x) => x.id === p.id) || {};
+  return { ...base, ...p, setup_done: base.setup_done ?? p.setup_done };
+};
+
 const contarDeseos = (id) => state.wishes.filter((w) => w.user_id === id).length;
 
 function cartaDe(p, { interactiva = true, ...opciones } = {}) {
   cargarFuente(p.tema);
-  const el = crearCarta(p, { fotoUrl: p.avatar_path ? api.avatarUrl(p.avatar_path) : null, ...opciones });
+  const el = crearCarta(perfilCompleto(p), { fotoUrl: p.avatar_path ? api.avatarUrl(p.avatar_path) : null, ...opciones });
   if (interactiva) state.cleanups.push(activarEfecto(el));
   return el;
 }
@@ -354,7 +360,7 @@ function editorApariencia(target, { textoBoton = 'Guardar', onSaved, permitirTem
   return h('div', { class: 'stack' },
     prev,
     permitirTema ? h('div', {}, h('label', {}, 'Temática'), temaGrid)
-      : h('p', { class: 'small muted' }, `Tu temática es ${temaPorId(draft.tema).nombre}. La asigna el administrador.`),
+      : null,
     h('div', {},
       h('label', {}, 'Avatar'),
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Tipo de avatar' }, btnColor, btnFoto)),
@@ -476,7 +482,7 @@ function viewSetup(paso) {
   }
   fijarVista(h('section', { class: 'panel stack' },
     h('h1', {}, 'Elige tu avatar'),
-    h('p', {}, 'Primer ingreso, paso 2 de 2: elige tu avatar, un color o una foto. Tu temática ya viene asignada. Podrás cambiar el avatar cuando quieras en Cuenta.'),
+    h('p', {}, 'Primer ingreso, paso 2 de 2: elige tu avatar, un color o una foto. Podrás cambiar el avatar cuando quieras en Cuenta.'),
     editorApariencia(state.me, {
       textoBoton: 'Guardar y entrar',
       permitirTema: false,
@@ -709,7 +715,7 @@ async function mostrarRuleta(area, estado, receptor) {
   const otros = state.profiles.filter((p) => p.is_participant && p.id !== state.me.id);
   if (!otros.some((p) => p.id === receptor.id)) otros.push(receptor);       // por seguridad
   const items = otros.map((p) => ({
-    id: p.id, nombre: p.display_name, color: p.avatar_color,
+    id: p.id, nombre: p.display_name, color: colorEfectivo(perfilCompleto(p), !!p.avatar_path),
     foto: p.avatar_path ? api.avatarUrl(p.avatar_path) : null,
   }));
   const indice = items.findIndex((it) => it.id === receptor.id);
@@ -734,7 +740,7 @@ async function mostrarRuleta(area, estado, receptor) {
 
   cargarFuente(receptor.tema);
   await dormir(150);                                         // deja cargar la fuente de la temática
-  const volteable = crearCartaVolteable(receptor, {
+  const volteable = crearCartaVolteable(perfilCompleto(receptor), {
     fotoUrl: receptor.avatar_path ? api.avatarUrl(receptor.avatar_path) : null,
     deseos: contarDeseos(receptor.id),
   });
@@ -749,7 +755,7 @@ async function mostrarRuleta(area, estado, receptor) {
 
   const estilo = getComputedStyle(volteable.carta);
   const colores = [estilo.getPropertyValue('--accent').trim(), estilo.getPropertyValue('--accent-2').trim(),
-    estilo.getPropertyValue('--carta-marco-2').trim(), receptor.avatar_color, '#ffffff'].filter(Boolean);
+    estilo.getPropertyValue('--carta-marco-2').trim(), colorEfectivo(perfilCompleto(receptor), !!receptor.avatar_path), '#ffffff'].filter(Boolean);
   state.cleanups.push(lanzarConfeti({ colores }).cancelar);  // ~2 s, se limpia solo
 
   const enlace = h('a', { class: 'btn big', href: `#/amigo/${receptor.id}` }, 'Ver su lista de deseos');
@@ -914,7 +920,7 @@ async function viewAdmin() {
       h('h2', {}, 'Crear usuarios'),
       h('p', {}, 'Los usuarios se crean con SQL en Supabase, como en Navidad: ',
         h('code', {}, 'supabase/amigos/02_usuarios_ejemplo.sql'),
-        '. Cada persona entra con su contraseña base, la cambia y elige su temática y avatar.')));
+        '. Cada persona entra con su contraseña base, la cambia y elige su avatar.')));
 }
 
 // ---------------------------------------------------------------------------

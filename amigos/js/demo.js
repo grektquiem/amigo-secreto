@@ -35,13 +35,13 @@ const db = {
   profiles: [
     // Administrador: no participa del sorteo
     perfil('admin', 'Administrador', 'minimal-oscuro', '#8b8d98', { is_admin: true, is_participant: false }),
-    perfil('foster', 'Foster', 'percy-jackson', '#0091ff'),
-    perfil('cami', 'Cami', 'friends', '#8e4ec6', { avatar_path: 'data:foto-demo' }),
-    perfil('dani', 'Dani', 'one-piece', '#e5484d'),
-    perfil('kevin', 'Kevin', 'cobreloa', '#f76b15'),
-    perfil('rodri', 'Rodri', 'stephen-king', '#c1121f'),
-    // Primer ingreso: cambia la clave y elige avatar (la temática ya viene asignada)
-    perfil('jose', 'Jose', 'hot-wheels', '#12a594', { must_change_password: true, setup_done: false }),
+    perfil('foster', 'Foster', 'percy-jackson', '#6c8cff'),   // color por defecto de la BD: arte de su temática
+    perfil('cami', 'Cami', 'friends', '#6c8cff', { avatar_path: 'data:foto-demo' }),
+    perfil('dani', 'Dani', 'one-piece', '#6c8cff'),
+    perfil('kevin', 'Kevin', 'cobreloa', '#6c8cff'),
+    perfil('rodri', 'Rodri', 'stephen-king', '#6c8cff'),
+    // Primer ingreso: cambia la clave y elige avatar (la temática ya viene asignada, sin mostrarse)
+    perfil('jose', 'Jose', 'hot-wheels', '#6c8cff', { must_change_password: true, setup_done: false }),
   ],
   wishes: [],
   settings: {
