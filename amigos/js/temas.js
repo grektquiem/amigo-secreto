@@ -122,6 +122,34 @@ export const PALETA = [
 
 export const COLOR_DEFECTO = '#6c8cff';
 
+// Color base del arte de cada temática (el mismo --arte-base de css/temas.css, distinto en cada una). Se usa como color del avatar
+// cuando la persona aún no eligió color propio (ruleta, avatares pequeños).
+export const ACENTO_TEMA = {
+  'percy-jackson': '#0a5f7a',
+  'friends': '#7a3fb5',
+  'one-piece': '#f2c94c',
+  'cobreloa': '#f76b15',
+  'stephen-king': '#c1121f',
+  'hot-wheels': '#1746d6',
+  'espacio': '#1c2457',
+  'oceano': '#2ec4d6',
+  'bosque': '#276b3f',
+  'neon': '#b6ff00',
+  'retro80': '#e0457b',
+  'pastel': '#9be3c4',
+  'fuego': '#a33a00',
+  'minimal-oscuro': '#4a5160',
+};
+
+/** Sin foto, y sin color propio (primer ingreso pendiente o color por defecto): el arte usa la temática. */
+export const usaArteTema = (p, hayFoto = false) =>
+  !hayFoto && (p.setup_done === false || !colorValido(p.avatar_color)
+    || p.avatar_color.toLowerCase() === COLOR_DEFECTO);
+
+/** Color con el que se dibuja el avatar de esta persona. */
+export const colorEfectivo = (p, hayFoto = false) =>
+  usaArteTema(p, hayFoto) ? (ACENTO_TEMA[p.tema] || COLOR_DEFECTO) : p.avatar_color;
+
 export const colorValido = (c) => typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c);
 
 /** Negro o blanco, el que mejor se lee sobre el color dado. */

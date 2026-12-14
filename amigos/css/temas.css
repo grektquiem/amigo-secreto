@@ -55,6 +55,7 @@
   --carta-patron: radial-gradient(1.5px 1.5px at 20% 25%,rgba(255,255,255,.9) 50%,transparent 51%),radial-gradient(1px 1px at 70% 60%,rgba(255,255,255,.8) 50%,transparent 51%),radial-gradient(1px 1px at 40% 80%,rgba(255,255,255,.7) 50%,transparent 51%),radial-gradient(120% 80% at 90% 0,rgba(124,77,255,.55),transparent 60%);
   --carta-placa: #0d1233;
   --carta-placa-ink: #eef0ff;
+  --arte-base: #1c2457; --arte-tinta: #cfd8ff;
 }
 
 /* ---- Océano --------------------------------------------------------- */
@@ -89,6 +90,7 @@
   --carta-patron: repeating-radial-gradient(circle at 50% 130%,rgba(255,255,255,.18) 0 2px,transparent 2px 16px);
   --carta-placa: #032238;
   --carta-placa-ink: #effcff;
+  --arte-base: #2ec4d6; --arte-tinta: #022b36;
 }
 
 /* ---- Bosque --------------------------------------------------------- */
@@ -124,6 +126,7 @@
   --carta-patron: repeating-linear-gradient(90deg,rgba(0,0,0,.14) 0 5px,transparent 5px 18px);
   --carta-placa: #123221;
   --carta-placa-ink: #f2f0df;
+  --arte-base: #276b3f; --arte-tinta: #f2f0df;
 }
 
 /* ---- Neón gamer ----------------------------------------------------- */
@@ -161,6 +164,7 @@
   --carta-patron: linear-gradient(rgba(0,255,208,.25) 1px,transparent 1px) 0 0/10cqw 10cqw,linear-gradient(90deg,rgba(0,255,208,.25) 1px,transparent 1px) 0 0/10cqw 10cqw;
   --carta-placa: #07070d;
   --carta-placa-ink: #e9fff9;
+  --arte-base: #b6ff00; --arte-tinta: #101800;
 }
 
 /* ---- Retro 80 ------------------------------------------------------- */
@@ -195,6 +199,7 @@
   --carta-patron: repeating-linear-gradient(0deg,rgba(255,255,255,.16) 0 1.2cqw,transparent 1.2cqw 6cqw),radial-gradient(80% 50% at 50% 100%,rgba(255,179,71,.5),transparent 70%);
   --carta-placa: #2a0a40;
   --carta-placa-ink: #fff4ff;
+  --arte-base: #e0457b; --arte-tinta: #1a0020;
 }
 
 /* ---- Pastel --------------------------------------------------------- */
@@ -230,6 +235,7 @@
   --carta-patron: radial-gradient(circle at 20% 25%,rgba(255,255,255,.7) 0 2.5cqw,transparent 2.6cqw) 0 0/16cqw 16cqw;
   --carta-placa: #ffffff;
   --carta-placa-ink: #4a3b52;
+  --arte-base: #9be3c4; --arte-tinta: #12382a;
 }
 
 /* ---- Fuego ---------------------------------------------------------- */
@@ -264,6 +270,7 @@
   --carta-patron: radial-gradient(90% 60% at 50% 110%,rgba(255,122,24,.75),transparent 70%);
   --carta-placa: #1e0600;
   --carta-placa-ink: #ffe9c9;
+  --arte-base: #a33a00; --arte-tinta: #ffe9c9;
 }
 
 /* ---- Minimal oscuro ------------------------------------------------- */
@@ -295,6 +302,7 @@
   --carta-patron: none;
   --carta-placa: #171a20;
   --carta-placa-ink: #e8eaf0;
+  --arte-base: #4a5160; --arte-tinta: #f2f3f7;
 }
 
 /* =====================================================================
@@ -341,6 +349,7 @@
   --carta-patron: radial-gradient(circle at 50% 100%,transparent 0 56%,rgba(255,255,255,.14) 57% 61%,transparent 62%) 0 0/16cqw 8cqw,linear-gradient(180deg,rgba(11,79,134,.0),rgba(5,43,82,.45));
   --carta-placa: #052b52;
   --carta-placa-ink: #fff4d6;
+  --arte-base: #0a5f7a; --arte-tinta: #ffd36b;
 }
 
 /* ---- Friends: morado, marco amarillo, naranja del sofá ---------------- */
@@ -379,6 +388,7 @@
   --carta-patron: radial-gradient(circle at 20% 25%,rgba(232,64,58,.55) 0 2.2cqw,transparent 2.3cqw) 0 0/18cqw 18cqw,radial-gradient(circle at 70% 70%,rgba(47,111,219,.55) 0 2.2cqw,transparent 2.3cqw) 0 0/18cqw 18cqw;
   --carta-placa: #2f1450;
   --carta-placa-ink: #fff7e6;
+  --arte-base: #7a3fb5; --arte-tinta: #fff7e6;
 }
 
 /* ---- One Piece: pergamino de mapa, océano, rojo, amarillo paja -------- */
@@ -415,6 +425,7 @@
   --carta-patron: repeating-linear-gradient(135deg,rgba(255,255,255,.18) 0 .8cqw,transparent .8cqw 7cqw);
   --carta-placa: #f3e2b8;
   --carta-placa-ink: #3a2812;
+  --arte-base: #f2c94c; --arte-tinta: #6e1710;
 }
 
 /* ---- Cobreloa: naranja y blanco, tierra del desierto, cancha ---------- */
@@ -451,15 +462,13 @@
   --carta-patron: repeating-linear-gradient(90deg,rgba(255,255,255,.14) 0 8cqw,rgba(0,0,0,.1) 8cqw 16cqw);
   --carta-placa: #ffffff;
   --carta-placa-ink: #a53d00;
+  --arte-base: #f76b15; --arte-tinta: #2a0f00;
 }
 
 /* ---- Stephen King: niebla, rojo sangre, impermeable amarillo ---------- */
 [data-tema="stephen-king"] {
   color-scheme: dark;
   --fondo:
-    /* globo rojo (solo gradientes) con su hilo; fondo fixed: porcentajes del viewport, por debajo de la barra */
-    radial-gradient(ellipse 34px 42px at 92% 30%, #ff4a4a 0, #c1121f 55%, #6e0a12 78%, transparent 80%) no-repeat,
-    linear-gradient(rgba(255, 255, 255, .3), rgba(255, 255, 255, .3)) 92% 43% / 1px 150px no-repeat,
     radial-gradient(520px 260px at 15% 85%, rgba(190, 190, 200, .1), transparent 70%),
     radial-gradient(620px 300px at 80% 65%, rgba(190, 190, 200, .07), transparent 70%),
     repeating-conic-gradient(rgba(255, 255, 255, .02) 0 25%, transparent 0 50%) 0 0 / 3px 3px,
@@ -492,6 +501,7 @@
   --carta-patron: radial-gradient(70% 40% at 20% 100%,rgba(190,190,200,.3),transparent 70%),radial-gradient(60% 30% at 80% 70%,rgba(190,190,200,.2),transparent 70%),repeating-conic-gradient(rgba(255,255,255,.05) 0 25%,transparent 0 50%) 0 0/3px 3px;
   --carta-placa: #0a0a0d;
   --carta-placa-ink: #ffd400;
+  --arte-base: #c1121f; --arte-tinta: #ffffff;
 }
 
 /* ---- Hot Wheels: pista naranja, llamas, azul, bandera a cuadros ------- */
@@ -530,4 +540,5 @@
   --carta-patron: repeating-linear-gradient(105deg,transparent 0 9cqw,rgba(255,255,255,.18) 9cqw 10cqw,transparent 10cqw 22cqw),linear-gradient(180deg,rgba(255,122,0,.0),rgba(255,122,0,.35));
   --carta-placa: #0a1c4a;
   --carta-placa-ink: #ffffff;
+  --arte-base: #1746d6; --arte-tinta: #ffffff;
 }

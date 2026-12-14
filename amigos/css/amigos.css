@@ -204,7 +204,9 @@ a.carta { cursor: pointer; }
   position: absolute; inset: 0; border-radius: 6cqw;
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   transition: transform .45s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .35);
+  /* aro claro y resplandor del marco: que la carta se distinga también sobre páginas oscuras */
+  box-shadow: 0 0 0 max(1px, .4cqw) rgba(255, 255, 255, .38),
+    0 0 4cqw color-mix(in srgb, var(--carta-marco-2) 45%, transparent), 0 10px 24px rgba(0, 0, 0, .4);
   will-change: transform;
 }
 .carta-activa .carta-in { transition: transform .08s linear; box-shadow: 0 18px 34px rgba(0, 0, 0, .45); }
@@ -226,6 +228,8 @@ a.carta { cursor: pointer; }
   background-color: var(--av, #6c8cff); background-image: var(--carta-patron, none);
   display: grid; place-items: center;
 }
+.carta-arte-tema { background-color: var(--arte-base); }
+.carta-arte-tema .carta-inicial { color: var(--arte-tinta); }
 .carta-arte img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .carta-inicial {
   font-family: var(--font-title); font-size: 50cqw; line-height: 1; color: var(--av-ink, #fff);

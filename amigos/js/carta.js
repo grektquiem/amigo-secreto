@@ -6,7 +6,7 @@
 // Los colores del marco, la placa y el patrón vienen de css/temas.css (--carta-*).
 // Todo el texto se inserta como texto (nunca innerHTML) y los estilos dinámicos usan CSSOM (CSP).
 import { h } from '../../js/ui.js';
-import { temaPorId, colorValido, COLOR_DEFECTO, tintaSobre, inicial } from './temas.js';
+import { colorValido, COLOR_DEFECTO, tintaSobre, inicial, usaArteTema } from './temas.js';
 
 export const INCLINACION_MAX = 12;           // grados
 export const VOLTEO_MS = 800;                // duración del volteo (debe coincidir con .flip-in en amigos.css)
@@ -20,12 +20,14 @@ const prefiereReducido = () =>
  * opciones: fotoUrl, deseos (número o null), propio, href (la hace un enlace), tam ('sm'|'md'|'lg').
  */
 export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = false, href = null, tam = 'md' } = {}) {
-  const tema = temaPorId(perfil.tema);
   const color = colorValido(perfil.avatar_color) ? perfil.avatar_color : COLOR_DEFECTO;
 
-  const arte = h('div', { class: 'carta-arte' });
-  arte.style.setProperty('--av', color);
-  arte.style.setProperty('--av-ink', tintaSobre(color));
+  const porTema = usaArteTema(perfil, !!fotoUrl);             // sin color propio: colores y patrón de su temática
+  const arte = h('div', { class: porTema ? 'carta-arte carta-arte-tema' : 'carta-arte' });
+  if (!porTema) {
+    arte.style.setProperty('--av', color);
+    arte.style.setProperty('--av-ink', tintaSobre(color));
+  }
   if (fotoUrl) arte.append(h('img', { src: fotoUrl, alt: '', decoding: 'async', draggable: 'false' }));
   else arte.append(h('span', { class: 'carta-inicial', 'aria-hidden': 'true' }, inicial(perfil.display_name)));
 
@@ -36,15 +38,14 @@ export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = fal
     arte,
     h('div', { class: 'carta-placa' }, h('span', { class: 'carta-nombre' }, perfil.display_name)),
     h('div', { class: 'carta-pie' },
-      h('span', {}, tema.nombre),
-      textoDeseos ? h('span', {}, textoDeseos) : null));
+      textoDeseos ? h('span', {}, textoDeseos) : h('span', { 'aria-hidden': 'true' }, '\u00a0')));
 
   const interior = h('div', { class: 'carta-in' },
     h('div', { class: 'carta-marco' }, cara),
     propio ? h('span', { class: 'carta-tu' }, 'Tú') : null,
     h('span', { class: 'carta-brillo', 'aria-hidden': 'true' }));
 
-  const etiqueta = `${perfil.display_name}, ${tema.nombre}${textoDeseos ? `, ${textoDeseos}` : ''}${propio ? ' (tú)' : ''}`;
+  const etiqueta = `${perfil.display_name}${textoDeseos ? `, ${textoDeseos}` : ''}${propio ? ' (tú)' : ''}`;
   return h(href ? 'a' : 'div', {
     class: `carta carta-${tam}`,
     'data-tema': perfil.tema,
