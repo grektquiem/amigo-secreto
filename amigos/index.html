@@ -8,9 +8,10 @@
   <meta name="theme-color" content="#0f1115">
   <meta name="description" content="Amigo secreto entre amigos: listas de deseos y sorteo.">
   <title>Amigos · Amigo Secreto</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%236c8cff'/%3E%3Ctext x='32' y='43' font-size='34' text-anchor='middle' font-family='sans-serif' font-weight='700' fill='white'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%236c8cff'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' font-family='sans-serif' font-weight='700' fill='white'%3E%3F%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="css/temas.css">
   <link rel="stylesheet" href="css/amigos.css">
   <script type="module" src="js/app.js"></script>
@@ -21,11 +22,26 @@
   <header class="topbar" id="topbar" hidden>
     <a class="brand" href="#/">Amigos</a>
     <nav class="tabbar" aria-label="Principal">
-      <a href="#/" data-route="">Inicio</a>
-      <a href="#/sorteo" data-route="sorteo" data-role="participant">Sorteo</a>
-      <a href="#/mi-lista" data-route="mi-lista" data-role="participant">Mi lista</a>
-      <a href="#/admin" data-route="admin" data-role="admin">Admin</a>
-      <a href="#/cuenta" data-route="cuenta">Cuenta</a>
+      <a href="#/" data-route="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <span>Inicio</span>
+      </a>
+      <a href="#/sorteo" data-route="sorteo" data-role="participant">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+        <span>Sorteo</span>
+      </a>
+      <a href="#/mi-lista" data-route="mi-lista" data-role="participant">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+        <span>Mi lista</span>
+      </a>
+      <a href="#/cuenta" data-route="cuenta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <span>Cuenta</span>
+      </a>
+      <a href="#/admin" data-route="admin" data-role="admin">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+        <span>Admin</span>
+      </a>
     </nav>
     <button type="button" class="btn btn-ghost small" id="logout-btn">Salir</button>
   </header>
