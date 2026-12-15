@@ -382,3 +382,5 @@ textarea { resize: vertical; min-height: 64px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.volver-portada { display: block; text-align: center; margin-top: 12px; text-decoration: underline; text-underline-offset: 3px; }

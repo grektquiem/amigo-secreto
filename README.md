@@ -4,7 +4,19 @@ App web del amigo secreto familiar: cada persona arma su lista de hasta 3 deseos
 
 - **Front:** HTML + CSS + JS vanilla, en GitHub Pages.
 - **Back:** Supabase (Postgres + Auth + 1 Edge Function).
-- **URL final:** `https://grektquiem.github.io/buzon-navidad/`
+- **URL final:** `https://grektquiem.github.io/amigo-secreto/` (portada «rodruu» para elegir entre las dos apps)
+  - Buzón de Navidad: `https://grektquiem.github.io/amigo-secreto/navidad/`
+  - Amigos: `https://grektquiem.github.io/amigo-secreto/amigos/`
+
+## Estructura del sitio
+
+| Ruta | Qué es |
+|---|---|
+| `index.html`, `portada/` | Portada «rodruu» (sin login): enlaces a las dos apps |
+| `navidad/` | Buzón de Navidad (`index.html`, `css/styles.css`, `js/app.js`, `api.js`, `snow.js`, `iconos.js`) |
+| `amigos/` | App Amigos (ver `amigos/LEEME.md`) |
+| `js/config.js`, `js/ui.js` | Compartidos por las dos apps (Navidad los importa como `../../js/…`, Amigos como `../../js/…`) |
+| `supabase/` | Esquema SQL y Edge Function |
 
 ---
 
@@ -58,7 +70,7 @@ npx supabase functions deploy login --no-verify-jwt
 ```
 
 ### 6. Configurar el front
-En `js/config.js` pon tu **Project URL** y tu **anon / publishable key** (Project Settings › API Keys).
+En `js/config.js` (compartido por ambas apps) pon tu **Project URL** y tu **anon / publishable key** (Project Settings › API Keys).
 Esa clave es pública por diseño. **Nunca** pongas la `service_role` / `secret` key en el front.
 
 ### 7. Probar en local
@@ -68,9 +80,9 @@ Los módulos JS necesitan un servidor (no sirve abrir el archivo con doble clic)
 
 ### 8. Publicar en GitHub Pages
 ```bash
-git init && git add . && git commit -m "Buzón de Navidad"
+git init && git add . && git commit -m "Sitio rodruu"
 git branch -M main
-git remote add origin https://github.com/grektquiem/buzon-navidad.git
+git remote add origin https://github.com/grektquiem/amigo-secreto.git
 git push -u origin main
 ```
 En el repo: **Settings › Pages › Source: Deploy from a branch › `main` / `/ (root)`**.
@@ -104,7 +116,7 @@ En el repo: **Settings › Secrets and variables › Actions** › agrega `SUPAB
 | Fuerza bruta | 3 intentos fallidos ⇒ 5 min de bloqueo por usuario, controlado en la base de datos (atómico, con `FOR UPDATE`). También cuenta usuarios inexistentes, para no revelar cuáles existen. |
 | Saltarse el bloqueo | La contraseña real está en `private.credentials` (bcrypt). La contraseña interna de Supabase Auth es aleatoria y nadie la conoce, así que llamar directo a la API de Auth no sirve. |
 | SQL injection | supabase-js y PostgREST usan consultas parametrizadas. Las funciones SQL no arman SQL dinámico. |
-| XSS | El contenido se inserta con `textContent`, nunca con `innerHTML`. CSP restrictiva en `index.html`. |
+| XSS | El contenido se inserta con `textContent`, nunca con `innerHTML`. CSP restrictiva en cada `index.html`. |
 | Links maliciosos | Solo se aceptan `https://` (validado en el navegador y en la BD). Se abren con `rel="noopener noreferrer"`. |
 | Editar listas ajenas | Row Level Security: solo el dueño (antes del cierre) o el admin. |
 | Volverse admin | `profiles` no tiene permisos de escritura desde la API. |

@@ -4,7 +4,7 @@ Si pones aquí una imagen con el id de un tema, la página de ese amigo y su "Mi
 
 ## Nombres de archivo
 
-El nombre es el id del tema, con extensión `.webp` o `.jpg` (se prueba primero `.webp`):
+El nombre es el id del tema, con extensión `.webp`. Solo las temáticas listadas en `TEMAS_CON_IMAGEN` (`js/dibujos.js`) usan imagen: hoy percy-jackson, friends, one-piece, cobreloa, stephen-king y hot-wheels. Las demás usan el dibujo SVG, sin pedir archivo. Si reemplazas una imagen, sube `VERSION_IMAGENES` en `js/dibujos.js` para romper la caché. Ids:
 
 - `espacio`
 - `oceano`
