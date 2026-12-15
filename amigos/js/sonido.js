@@ -77,7 +77,7 @@ function ruido({ dur = 0.25, desde = 600, hasta = 2400, vol = 0.08, retraso = 0 
   fuente.start(t);
 }
 
-/** Tic de la ruleta: se llama cada vez que el puntero pasa a otro segmento (así se frena solo). */
+/** Tic del carrusel: se llama cada vez que una carta cruza el centro (así se frena solo con la animación). */
 export function tic() {
   const ahora = performance.now();
   if (ahora - ultimoTic < 30) return;                   // nunca más de ~30 por segundo

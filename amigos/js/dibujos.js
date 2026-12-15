@@ -1,8 +1,7 @@
-// Dibujos propios de Amigos (todo SVG hecho a mano, sin imágenes externas):
-//  - logoAmigos(): rotulación del título.
-//  - mascota(): una caja de regalo con cara que parpadea y salta al tocarla.
-//  - dibujoSorteo/Lista/Coleccion(): ilustraciones de las tarjetas de la portada.
-//  - crearBanner(temaId, titulo): banner de cada temática (escena dibujada o imagen opcional).
+// Imágenes y dibujos de Loh' the rial (sin imágenes externas):
+//  - iconoLinea(tipo): iconos de línea fina de las tarjetas de inicio.
+//  - crearBanner(temaId, titulo): banner de cada temática (pintura; el dibujo SVG solo es el respaldo si falta la imagen).
+//  - crearFondoTema(temaId): la misma pintura a pantalla completa y oscurecida (fondo de la revelación del sorteo).
 // El marcado SVG es SIEMPRE una constante de este archivo (nada del usuario entra por aquí).
 // Los colores van por clases (c1, c2, ...) que css/amigos.css resuelve con las variables de la temática.
 import { h } from '../../js/ui.js';
@@ -14,115 +13,17 @@ export function svg(marcado) {
 }
 
 // ---------------------------------------------------------------------------
-// Logo
+// Iconos de línea fina (portada de inicio)
 // ---------------------------------------------------------------------------
-export function logoAmigos() {
-  return svg(`
-<svg class="logo-amigos" viewBox="0 0 320 110" role="img" aria-label="Amigos" focusable="false">
-  <g class="logo-mano">
-    <text x="160" y="80" text-anchor="middle" class="logo-sombra" transform="translate(4 5)">Amigos</text>
-    <text x="160" y="80" text-anchor="middle" class="logo-trazo">Amigos</text>
-    <text x="160" y="80" text-anchor="middle" class="logo-relleno">Amigos</text>
-    <path class="logo-subrayado" d="M52 94 C100 104 150 88 200 98 S268 94 276 90"/>
-    <path class="logo-chispa" d="M290 22 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z"/>
-    <path class="logo-chispa" d="M24 30 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3z"/>
-  </g>
-</svg>`);
-}
+const ICONOS = {
+  sorteo: '<rect x="5" y="7" width="22" height="30" rx="3"/><path d="M12 4.5h19a3 3 0 0 1 3 3V32"/><path d="m16 16 2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z"/>',
+  lista: '<path d="M10 5h20l5 5v29H10z"/><path d="M16 17h14M16 24h14M16 31h8"/>',
+  coleccion: '<rect x="4" y="12" width="17" height="24" rx="2.5" transform="rotate(-10 12 24)"/><rect x="25" y="12" width="17" height="24" rx="2.5" transform="rotate(10 33 24)"/><rect x="14.5" y="8" width="17" height="24" rx="2.5"/>',
+};
 
-// ---------------------------------------------------------------------------
-// Mascota: caja de regalo con cara
-// ---------------------------------------------------------------------------
-export function mascota() {
-  const el = svg(`
-<svg class="mascota" viewBox="0 0 120 134" aria-hidden="true" focusable="false">
-  <ellipse class="m-sombra" cx="60" cy="126" rx="38" ry="6"/>
-  <g class="mascota-cuerpo">
-    <g class="logo-mano">
-      <rect class="m-caja" x="22" y="54" width="76" height="64" rx="10"/>
-      <rect class="m-tapa" x="14" y="36" width="92" height="26" rx="9"/>
-      <rect class="m-cinta" x="50" y="36" width="20" height="26" rx="3"/>
-      <path class="m-lazo" d="M60 36 C42 36 30 20 40 14 C50 9 58 24 60 36 Z"/>
-      <path class="m-lazo" d="M60 36 C78 36 90 20 80 14 C70 9 62 24 60 36 Z"/>
-      <circle class="m-nudo" cx="60" cy="37" r="7"/>
-    </g>
-    <ellipse class="ojo" cx="44" cy="82" rx="5.5" ry="7"/>
-    <ellipse class="ojo" cx="76" cy="82" rx="5.5" ry="7"/>
-    <circle class="m-brillo" cx="42.5" cy="79.5" r="1.8"/>
-    <circle class="m-brillo" cx="74.5" cy="79.5" r="1.8"/>
-    <ellipse class="m-mejilla" cx="34" cy="96" rx="6" ry="4"/>
-    <ellipse class="m-mejilla" cx="86" cy="96" rx="6" ry="4"/>
-    <path class="m-boca" d="M49 94 Q60 106 71 94"/>
-  </g>
-</svg>`);
-  // Un saltito al pasar el puntero o tocarla (solo adorno: la animación vive en el CSS).
-  const saltar = () => {
-    if (el.classList.contains('salta')) return;
-    el.classList.add('salta');
-    el.addEventListener('animationend', (ev) => {
-      if (ev.animationName === 'salto') el.classList.remove('salta');
-    });
-  };
-  el.addEventListener('pointerenter', saltar);
-  el.addEventListener('pointerdown', saltar);
-  return el;
-}
-
-// ---------------------------------------------------------------------------
-// Ilustraciones de la portada
-// ---------------------------------------------------------------------------
-function cuña(cx, cy, r, a0, a1) {
-  const p = (a) => `${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
-  return `M${cx} ${cy} L${p(a0)} A${r} ${r} 0 0 1 ${p(a1)} Z`;
-}
-
-export function dibujoSorteo() {
-  const colores = ['d-a', 'd-b', 'd-c', 'd-d', 'd-e', 'd-f'];
-  const gajos = colores.map((c, i) => {
-    const a0 = -Math.PI / 2 + (i * Math.PI * 2) / 6;
-    return `<path class="${c}" d="${cuña(60, 66, 44, a0, a0 + (Math.PI * 2) / 6)}"/>`;
-  }).join('');
-  return svg(`
-<svg class="dibujo" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-  <g class="logo-mano">${gajos}
-    <circle class="d-borde" cx="60" cy="66" r="44"/>
-    <circle class="d-centro" cx="60" cy="66" r="9"/>
-    <path class="d-flecha" d="M52 8 L68 8 L60 30 Z"/>
-    <path class="d-chispa" d="M104 20 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z"/>
-    <path class="d-chispa" d="M12 30 l2 6 6 2 -6 2 -2 6 -2 -6 -6 -2 6 -2z"/>
-  </g>
-</svg>`);
-}
-
-export function dibujoLista() {
-  return svg(`
-<svg class="dibujo" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-  <g class="logo-mano">
-    <rect class="d-hoja" x="22" y="12" width="68" height="92" rx="7"/>
-    <path class="d-linea" d="M34 36 H78 M34 52 H78 M34 68 H64 M34 84 H72"/>
-    <path class="d-visto" d="M30 33 l4 4 7-8"/>
-    <path class="d-visto" d="M30 49 l4 4 7-8"/>
-    <g transform="rotate(38 92 78)">
-      <rect class="d-lapiz" x="86" y="40" width="12" height="52" rx="2"/>
-      <path class="d-punta" d="M86 92 L98 92 L92 106 Z"/>
-      <rect class="d-goma" x="86" y="34" width="12" height="8" rx="2"/>
-    </g>
-  </g>
-</svg>`);
-}
-
-export function dibujoColeccion() {
-  return svg(`
-<svg class="dibujo" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-  <g class="logo-mano">
-    <rect class="d-carta1" x="14" y="26" width="46" height="64" rx="7" transform="rotate(-16 37 58)"/>
-    <rect class="d-carta2" x="64" y="26" width="46" height="64" rx="7" transform="rotate(14 87 58)"/>
-    <rect class="d-carta3" x="38" y="18" width="46" height="64" rx="7"/>
-    <circle class="d-circulo" cx="61" cy="44" r="12"/>
-    <path class="d-estrella" d="M61 37 l2.4 5 5.4 .8 -3.9 3.8 .9 5.4 -4.8 -2.6 -4.8 2.6 .9 -5.4 -3.9 -3.8 5.4 -.8z"/>
-    <path class="d-linea" d="M46 68 H76"/>
-  </g>
-</svg>`);
+/** Icono de línea fina (trazo currentColor) para las tarjetas de inicio. */
+export function iconoLinea(tipo) {
+  return svg(`<svg class="icono-linea" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${ICONOS[tipo] || ''}</svg>`);
 }
 
 // ---------------------------------------------------------------------------
@@ -267,7 +168,7 @@ const VISTA_MOVIL = {
 // Temáticas con banner de imagen (img/temas/<id>.webp). Se cambia VERSION_IMAGENES al reemplazar una imagen para romper la caché.
 export const TEMAS_CON_IMAGEN = new Set(['percy-jackson', 'friends', 'one-piece', 'cobreloa', 'stephen-king', 'hot-wheels']);
 const VERSION_IMAGENES = 2;
-const urlImagenTema = (id) => new URL(`img/temas/${id}.webp?v=${VERSION_IMAGENES}`, document.baseURI).href;
+export const urlImagenTema = (id) => new URL(`img/temas/${id}.webp?v=${VERSION_IMAGENES}`, document.baseURI).href;
 
 /** Precarga en segundo plano (sin bloquear) los banners de las temáticas dadas; luego están en la caché del navegador. */
 export function precargarBanners(ids) {
@@ -303,6 +204,20 @@ export function crearBanner(temaId, titulo, { subtitulo = null } = {}) {
     img.src = urlImagenTema(temaId);
     el.prepend(img);
     if (img.complete && img.naturalWidth > 0) img.classList.add('lista');   // ya estaba en caché
+  }
+  return el;
+}
+
+/** Pintura de la temática como fondo de pantalla (se oscurece por CSS). Sin imagen: queda solo el tinte de la temática. */
+export function crearFondoTema(temaId) {
+  const el = h('div', { class: 'sorteo-banner', 'data-tema': temaId });
+  if (TEMAS_CON_IMAGEN.has(temaId)) {
+    const img = h('img', { class: 'banner-foto', alt: '', decoding: 'async' });
+    img.addEventListener('load', () => img.classList.add('lista'), { once: true });
+    img.addEventListener('error', () => img.remove(), { once: true });
+    img.src = urlImagenTema(temaId);
+    el.append(img);
+    if (img.complete && img.naturalWidth > 0) img.classList.add('lista');
   }
   return el;
 }

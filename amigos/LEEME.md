@@ -1,4 +1,4 @@
-# Amigos · amigo secreto entre amigos
+# Loh' the rial · amigo secreto entre amigos
 
 App aparte dentro del mismo repositorio y del mismo proyecto de Supabase que el Buzón de Navidad.
 Se sirve en `https://grektquiem.github.io/amigo-secreto/amigos/`. La raíz del sitio es la portada «druu» y Navidad vive en `navidad/`; Amigos solo comparte con la raíz `js/config.js` y `js/ui.js`.
@@ -63,28 +63,35 @@ Se sirve en `https://grektquiem.github.io/amigo-secreto/amigos/`. La raíz del s
   Limitación conocida: al ser un ciclo único, nunca salen parejas que se regalen mutuamente (con 3 o más personas).
   `amigos.assignments` no tiene permisos ni lectura para nadie (ni el admin): solo las funciones acceden.
   Quien tenga acceso al panel de Supabase (dueño del proyecto) sí podría verla en la base de datos.
-- **Ruleta:** canvas, 4,5 s con frenado cúbico (`DURACION_MS` en `js/ruleta.js`; 0,8 s con
-  `prefers-reduced-motion`). Cae exactamente en el amigo secreto que devolvió el servidor.
-- **Administrador (`is_admin`, no participa: sin lista, sin ruleta, no da ni recibe):** fijar `draw_at`, `event_at`, `edit_lock_at` y monto;
+- **Carrusel del sorteo:** una tira de cartas de los participantes (sin la propia) que pasa como un mazo y frena con
+  easing hasta dejar bajo el foco la carta del amigo secreto que devolvió el servidor (`js/carrusel.js`, `DURACION_MS` =
+  4,5 s, máximo 5 s; un tic de sonido por carta que cruza el centro). Después la carta se voltea, aparece su banner a pantalla
+  completa, "Tu amigo secreto es…" y confeti fino. En visitas posteriores (el navegador guarda solo un «1», nunca a quién le
+  tocó) se muestra el resultado ya resuelto, sin animación, con un botón para ver la animación otra vez. Con
+  `prefers-reduced-motion` se salta la animación y se va directo a la revelación.
+- **Administrador (`is_admin`, no participa: sin lista, sin sorteo propio, no da ni recibe):** fijar `draw_at`, `event_at`, `edit_lock_at` y monto;
   restablecer contraseña; desbloquear; cambiar temática/avatar de cualquiera; quitar fotos; moderar deseos;
   marcar participantes; rehacer el sorteo (solo si nadie reveló); ver quién ya reveló (sí/no),
   nunca quién le salió a quién. Crear usuarios se hace con SQL (`02_usuarios_ejemplo.sql`).
   Cambiar participantes o `draw_at` con el sorteo hecho exige rehacerlo primero.
 
-## Diseño (estilo papel dibujado a mano)
+## Diseño (mismo estilo que la portada druu)
 
-- Fondo de papel crema para toda la app. El tema de cada persona vive solo en su carta y en su banner; el botón principal usa el acento del tema de quien tiene la sesión.
-- Tipografías de Google Fonts: Nunito (texto) y Caveat Brush (títulos). Créditos en `CREDITOS.md`.
-- `js/dibujos.js`: logo, mascota (caja de regalo con cara), dibujos de las portadas y banners por tema, todo en SVG propio. También busca imágenes opcionales en `img/temas/`.
+- Nombre visible de la app: **Loh' the rial** (login, barra superior, título de la pestaña y dorso de las cartas). "Amigo secreto" sigue siendo el concepto del juego.
+- Fondo violeta oscuro cálido (`#15101c` a `#1d1426`) con grano sutil; el login y el sorteo usan la pintura de fondo de la portada (`../portada/img/fondo*.webp`) oscurecida. Paneles de vidrio (fondo translúcido, borde fino y desenfoque leve), acento dorado `#d9b26a` y texto hueso `#efe4d2`. Botón principal dorado sobrio; secundario de vidrio.
+- Tipografías de Google Fonts: Cormorant Garamond (títulos, números grandes y nombres de las cartas) e Inter (texto). Créditos en `CREDITOS.md`.
+- La temática de cada persona ya no cambia la página: solo pone un **acento** (marco y línea fina de su carta, placa del nombre, color de respaldo del arte y un tinte leve del fondo) en `css/temas.css`. Las 14 temáticas comparten la misma estructura de carta.
+- **Qué muestra el arte de una carta, por prioridad:** foto subida > ilustración de la temática (`TEMAS_CON_CARTA` en `js/temas.js`) > color propio con la inicial > color por defecto de la temática. Elegir un color propio no quita la ilustración; en Cuenta se avisa con una nota.
+- `js/dibujos.js`: iconos de línea fina de Inicio, banners por temática (pintura; el dibujo SVG queda solo como respaldo si falta la imagen) y el fondo de pantalla completa de la revelación.
 - `js/sonido.js`: sonidos sintetizados con WebAudio (sin archivos). Se activan tras el primer toque o clic. El botón del parlante en la barra superior los silencia y la preferencia se guarda en el navegador.
-- `img/temas/`: banners opcionales por tema; instrucciones y nombres de archivo en `img/temas/LEEME.md`.
+- `img/temas/`: banners por temática; instrucciones y nombres de archivo en `img/temas/LEEME.md`.
 - Las tarjetas de bienvenida (sorteo, Mi lista, La colección) se muestran una vez y se recuerdan en el navegador.
-- Con "reducir movimiento" activado en el dispositivo no hay arrastre con resorte, parpadeo animado ni confeti.
+- Con "reducir movimiento" activado en el dispositivo no hay arrastre con resorte, brillo animado, animación del sorteo ni confeti.
 
 ## Decisión sobre Storage
 
 El bucket `amigos-avatares` es **público de lectura con nombres aleatorios (uuid)**. Motivo: las fotos se
-muestran con `<img>` (y se dibujan en el canvas de la ruleta) sin pedir URLs firmadas ni renovar tokens; los
+muestran con `<img>`  sin pedir URLs firmadas ni renovar tokens; los
 nombres no se pueden adivinar y solo los miembros pueden listar, subir o borrar (políticas
 `amigos_avatares_*`). Cada usuario sube/borra solo en su carpeta `<uid>/`; el admin en cualquiera.
 El bucket limita a 2 MB y a `image/jpeg`, `image/png`, `image/webp`. Si prefieres privacidad total,

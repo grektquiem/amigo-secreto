@@ -1,5 +1,5 @@
-// Catálogo de temáticas. Los colores y estilos viven en css/temas.css bajo [data-tema="id"].
-// Aquí solo está la lista, la fuente de Google Fonts y utilidades de color/avatar.
+// Catálogo de temáticas. Los colores (solo como acento) viven en css/temas.css bajo [data-tema="id"].
+// Aquí solo está la lista y utilidades de color/avatar. La tipografía es común a todas (ver amigos.css).
 // Sin imports ni acceso al DOM al cargar el módulo (se puede probar en Node).
 
 export const TEMA_DEFECTO = 'minimal-oscuro';
@@ -9,87 +9,73 @@ export const TEMAS = [
   {
     id: 'percy-jackson',
     nombre: 'Percy Jackson',
-    descripcion: 'Azul mar Egeo, naranja de campamento y dorado.',
-    fuentes: 'family=Cinzel:wght@600;800&family=Lato:wght@400;700',
+    descripcion: 'Azul mar y dorado.',
   },
   {
     id: 'friends',
     nombre: 'Friends',
-    descripcion: 'Morado, marco amarillo y puntos de colores.',
-    fuentes: 'family=Patrick+Hand&family=Nunito:wght@400;600;800',
+    descripcion: 'Morado y amarillo.',
   },
   {
     id: 'one-piece',
     nombre: 'One Piece',
-    descripcion: 'Océano, pergamino de mapa y ruta punteada.',
-    fuentes: 'family=Pirata+One&family=Lora:wght@400;600;700',
+    descripcion: 'Océano y amarillo paja.',
   },
   {
     id: 'cobreloa',
     nombre: 'Cobreloa',
-    descripcion: 'Naranja y blanco, tierra del desierto y cancha.',
-    fuentes: 'family=Oswald:wght@500;700&family=Roboto:wght@400;500;700',
+    descripcion: 'Naranja del desierto.',
   },
   {
     id: 'stephen-king',
     nombre: 'Stephen King · La Torre Oscura',
-    descripcion: 'Atardecer carmesí, torre negra, rosas y desierto.',
-    fuentes: 'family=Rye&family=Source+Sans+3:wght@400;600;700',
+    descripcion: 'Carmesí y torre negra.',
   },
   {
     id: 'hot-wheels',
     nombre: 'Hot Wheels',
-    descripcion: 'Pista naranja, llamas y bandera a cuadros.',
-    fuentes: 'family=Racing+Sans+One&family=Barlow:wght@400;600;700',
+    descripcion: 'Naranja y azul de pista.',
   },
   // --- Temáticas genéricas ---
   {
     id: 'espacio',
     nombre: 'Espacio',
-    descripcion: 'Cielo nocturno con estrellas y nebulosas.',
-    fuentes: 'family=Orbitron:wght@600;800&family=Exo+2:wght@400;600;700',
+    descripcion: 'Violeta nocturno.',
   },
   {
     id: 'oceano',
     nombre: 'Océano',
-    descripcion: 'Aguas turquesa, olas y burbujas suaves.',
-    fuentes: 'family=Quicksand:wght@500;600;700',
+    descripcion: 'Turquesa profundo.',
   },
   {
     id: 'bosque',
     nombre: 'Bosque',
-    descripcion: 'Verdes profundos y detalles de madera.',
-    fuentes: 'family=Merriweather:wght@400;700;900',
+    descripcion: 'Verde bosque.',
   },
   {
     id: 'neon',
     nombre: 'Neón gamer',
-    descripcion: 'Rejilla oscura con luces neón.',
-    fuentes: 'family=Audiowide&family=Rajdhani:wght@500;600;700',
+    descripcion: 'Verde neón.',
   },
   {
     id: 'retro80',
     nombre: 'Retro 80',
-    descripcion: 'Atardecer sintético y sombras duras.',
-    fuentes: 'family=Righteous&family=Poppins:wght@400;600;700',
+    descripcion: 'Rosa sintético.',
   },
   {
     id: 'pastel',
     nombre: 'Pastel',
-    descripcion: 'Colores suaves, redondeados y alegres.',
-    fuentes: 'family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800',
+    descripcion: 'Rosa suave.',
   },
   {
     id: 'fuego',
     nombre: 'Fuego',
-    descripcion: 'Brasas, naranjas intensos y bordes calientes.',
-    fuentes: 'family=Bebas+Neue&family=Barlow:wght@400;600;700',
+    descripcion: 'Naranja brasa.',
   },
   {
     id: 'minimal-oscuro',
     nombre: 'Minimal oscuro',
-    descripcion: 'Sobrio, plano y de alto contraste.',
-    fuentes: 'family=Inter:wght@400;600;700',
+    descripcion: 'Gris sobrio.',
   },
 ];
 
@@ -99,18 +85,6 @@ export const temaPorId = (id) => TEMAS.find((t) => t.id === id) || TEMAS[TEMAS.l
 /** Pone data-tema en un elemento (html para toda la página, o una tarjeta). */
 export function aplicarTema(el, id) {
   el.setAttribute('data-tema', temaValido(id) ? id : TEMA_DEFECTO);
-}
-
-const fuentesCargadas = new Set();
-
-/** Carga la fuente de Google Fonts de una temática (una sola vez). */
-export function cargarFuente(id) {
-  if (!temaValido(id) || fuentesCargadas.has(id) || typeof document === 'undefined') return;
-  fuentesCargadas.add(id);
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = `https://fonts.googleapis.com/css2?${temaPorId(id).fuentes}&display=swap`;
-  document.head.append(link);
 }
 
 // ---- Color y avatar -------------------------------------------------------
@@ -123,7 +97,7 @@ export const PALETA = [
 export const COLOR_DEFECTO = '#6c8cff';
 
 // Color base del arte de cada temática (el mismo --arte-base de css/temas.css, distinto en cada una). Se usa como color del avatar
-// cuando la persona aún no eligió color propio (ruleta, avatares pequeños).
+// cuando la persona aún no eligió color propio (avatares pequeños).
 export const ACENTO_TEMA = {
   'percy-jackson': '#0a5f7a',
   'friends': '#7a3fb5',
@@ -158,12 +132,15 @@ export const POSICION_CARTA = {
   'stephen-king': '50% 55%', 'hot-wheels': '50% 55%',
 };
 
-/** Ilustración de la temática para la carta (o la miniatura, para la ruleta). null si la temática no tiene. */
+/** Ilustración de la temática para la carta (o la miniatura, para el carrusel del sorteo). null si la temática no tiene. */
 export const urlCarta = (tema, mini = false) => (TEMAS_CON_CARTA.has(tema)
   ? `img/cartas/${tema}${mini ? '-mini' : ''}.webp?v=${VERSION_CARTAS}` : null);
 
-/** La carta muestra la ilustración: sin foto, sin color propio y con temática ilustrada. */
-export const usaCartaIlustrada = (p, hayFoto = false) => usaArteTema(p, hayFoto) && TEMAS_CON_CARTA.has(p.tema);
+/**
+ * Qué muestra el arte de la carta, por prioridad: foto subida > ilustración de la temática > color propio con inicial >
+ * color por defecto de la temática. Ésta es la regla de la ilustración: con foto no se usa, con color propio SÍ se usa.
+ */
+export const usaCartaIlustrada = (p, hayFoto = false) => !hayFoto && TEMAS_CON_CARTA.has(p.tema);
 
 /** Color con el que se dibuja el avatar de esta persona. */
 export const colorEfectivo = (p, hayFoto = false) =>
