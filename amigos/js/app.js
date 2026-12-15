@@ -11,7 +11,7 @@ import { cargarImagenes, dibujarRuleta, girarRuleta } from './ruleta.js';
 import { crearCarta, activarEfecto, crearDorso, crearCartaVolteable } from './carta.js';
 import { lanzarConfeti } from './confeti.js';
 import {
-  logoAmigos, mascota, dibujoSorteo, dibujoLista, dibujoColeccion, crearBanner,
+  logoAmigos, mascota, dibujoSorteo, dibujoLista, dibujoColeccion, crearBanner, precargarBanners,
 } from './dibujos.js';
 import * as sonido from './sonido.js';
 
@@ -438,6 +438,8 @@ function formClave({ forzado, onDone }) {
 // Vistas: login y primer ingreso
 // ---------------------------------------------------------------------------
 function viewLogin() {
+  const volverPortada = h('a', { class: 'volver-portada' }, '← Volver a rodruu');
+  volverPortada.setAttribute('href', '../');   // h() solo deja pasar https:// en href; este enlace es interno
   const usuario = h('input', { type: 'text', id: 'usuario', autocomplete: 'username', required: true, maxlength: 30, autocapitalize: 'none', spellcheck: 'false' });
   const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'current-password', required: true, maxlength: 72 });
   const msg = h('p', { class: 'error', role: 'alert' });
@@ -496,6 +498,7 @@ function viewLogin() {
       h('h2', {}, '¿Quién anda ahí?'),
       h('p', { class: 'chiste' }, 'Dime tu usuario y tu clave y te abro la puerta. Prometo no contarle a nadie.'),
       form, demo),
+    volverPortada,
     abanico));
   usuario.focus({ preventScroll: true });
 }
@@ -584,6 +587,7 @@ function viewInicio() {
     bienvenida('coleccion', 'Bienvenido a la colección',
       'Cada carta es un amigo. Tócala para ver su lista de deseos, o agárrala y muévela: no se enoja.'),
     cartas.length ? h('ul', { class: 'coleccion' }, cartas) : h('p', { class: 'muted' }, 'Aún no hay participantes.'));
+  precargarBanners(participantes.map((p) => p.tema));   // en segundo plano: al tocar una carta el banner ya está en caché
 }
 
 // ---------------------------------------------------------------------------

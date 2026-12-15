@@ -421,8 +421,8 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
 .banner-escena [fill="none"] { fill: none !important; }
 .banner-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; display: block; opacity: 0; transition: opacity .45s ease; }
 .banner-foto.lista { opacity: 1; }
-.banner-tema.con-foto .banner-escena { visibility: hidden; transition: visibility 0s .5s; }   /* el dibujo queda debajo mientras la imagen aparece */
-.banner-tema.con-foto::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .18)); }
+.banner-tema.con-imagen { background: var(--arte-base); }   /* color de la temática mientras carga la imagen */
+.banner-tema.con-imagen::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .18)); }
 @media (min-width: 768px) { .banner-foto { object-position: 100% 20%; } [data-tema="friends"] .banner-foto { object-position: 100% 42%; } [data-tema="one-piece"] .banner-foto { object-position: 100% 45%; } [data-tema="cobreloa"] .banner-foto { object-position: 100% 75%; } [data-tema="stephen-king"] .banner-foto { object-position: 100% 30%; } }   /* escritorio: banner más ancho que 8:3, se recorta abajo más que arriba */
 @media (prefers-reduced-motion: reduce) { .banner-foto { transition: none; } }
 .banner-rotulo {
@@ -536,3 +536,6 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
   .mascota .ojo, .abanico .carta { animation: none; }
   .carta-resorte .carta-in { transition: none; }
 }
+
+.volver-portada { justify-self: center; text-align: center; margin: 4px 0 0; font-weight: 700; font-size: .9rem; color: var(--tinta-2); text-decoration: underline; text-underline-offset: 3px; }
+.volver-portada:hover { color: var(--tinta); }

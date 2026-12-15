@@ -5,9 +5,9 @@ import {
 } from './api.js';
 import {
   h, clear, normalizeUrl, domainOf, fmtCLP, fmtDate, capitalize, mmss, cookie, toast, errorText,
-} from './ui.js';
+} from '../../js/ui.js';
 import { initSnow } from './snow.js';
-import { APP_NAME } from './config.js';
+import { APP_NAME } from '../../js/config.js';
 import { ICONS } from './iconos.js';
 
 const app = document.getElementById('app');
@@ -188,6 +188,8 @@ function setTitle(text) {
 // Login
 // ---------------------------------------------------------------------
 function renderLogin() {
+  const volverPortada = h('a', { class: 'volver-portada muted small' }, '← Volver a rodruu');
+  volverPortada.setAttribute('href', '../');   // h() solo deja pasar https:// en href; este enlace es interno
   setTitle('Ingresar');
   clear(app);
 
@@ -311,6 +313,7 @@ function renderLogin() {
       h('button', { type: 'button', class: 'icon-btn', 'data-snow-toggle': true }, '❄️'),
       h('span', { class: 'muted small' }, '¿Olvidaste tu contraseña? Pídele al administrador que la restablezca.'),
     ),
+    volverPortada,
   );
 
   put(h('section', { class: 'login-wrap' }, form));

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es-CL">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="theme-color" content="#0b2e22">
+  <meta name="description" content="Listas de deseos del amigo secreto familiar.">
+  <title>Buzón de Navidad · Amigo Secreto</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%81%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <a class="skip" href="#app">Saltar al contenido</a>
+
+  <header class="topbar" id="topbar" hidden>
+    <a class="brand" href="#/">🎁 <span>Buzón de Navidad</span></a>
+    <nav class="tabbar" aria-label="Principal">
+      <a href="#/" data-route="">🏠<span>Familia</span></a>
+      <a href="#/mi-lista" data-route="mi-lista" data-role="participant">📝<span>Mi lista</span></a>
+      <a href="#/admin" data-route="admin" data-role="admin">🛠️<span>Admin</span></a>
+      <a href="#/cuenta" data-route="cuenta">👤<span>Cuenta</span></a>
+    </nav>
+    <div class="topbar-actions">
+      <button type="button" class="icon-btn" data-snow-toggle aria-pressed="true" title="Nieve">❄️</button>
+      <button type="button" class="btn-ghost small" id="logout-btn">Salir</button>
+    </div>
+  </header>
+  <div class="lights" aria-hidden="true"></div>
+
+  <main id="app" tabindex="-1">
+    <p class="loading">Cargando…</p>
+  </main>
+
+  <footer class="footer">Amigo Secreto 2026 🎄</footer>
+  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+
+  <noscript><p class="card noscript">Necesitas activar JavaScript para usar el Buzón de Navidad.</p></noscript>
+</body>
+</html>

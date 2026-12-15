@@ -1,5 +1,5 @@
 // Nieve animada liviana. Respeta "reducir movimiento" y se puede apagar.
-import { prefs } from './ui.js';
+import { prefs } from '../../js/ui.js';
 
 const PREF_KEY = 'buzon-nieve';
 

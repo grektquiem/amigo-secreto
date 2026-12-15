@@ -1,6 +1,6 @@
 // Acceso a Supabase. supabase-js usa consultas parametrizadas: no se arma SQL con texto.
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY } from '../../js/config.js';
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {

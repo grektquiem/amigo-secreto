@@ -264,50 +264,45 @@ const VISTA_MOVIL = {
   neon: [330, 440], retro80: [180, 440], pastel: [160, 440], fuego: [200, 440], 'minimal-oscuro': [160, 440],
 };
 
-const imagenesProbadas = new Map();            // id -> Promise<string|null>
+// Temáticas con banner de imagen (img/temas/<id>.webp). Se cambia VERSION_IMAGENES al reemplazar una imagen para romper la caché.
+export const TEMAS_CON_IMAGEN = new Set(['percy-jackson', 'friends', 'one-piece', 'cobreloa', 'stephen-king', 'hot-wheels']);
+const VERSION_IMAGENES = 1;
+const urlImagenTema = (id) => new URL(`img/temas/${id}.webp?v=${VERSION_IMAGENES}`, document.baseURI).href;
 
-/** Busca amigos/img/temas/<id>.webp y luego .jpg. Resuelve la URL, o null si no hay imagen. */
-export function imagenDeTema(id) {
-  if (imagenesProbadas.has(id)) return imagenesProbadas.get(id);
-  const sinImagen = `amigos-sin-img-${id}`;
-  try { if (sessionStorage.getItem(sinImagen) === '1') return Promise.resolve(null); } catch { /* sin storage */ }
-  const p = (async () => {
-    for (const ext of ['webp', 'jpg']) {
-      const url = new URL(`img/temas/${id}.${ext}`, document.baseURI).href;
-      const ok = await new Promise((resolve) => {
-        const im = new Image();
-        im.onload = () => resolve(true);
-        im.onerror = () => resolve(false);
-        im.src = url;
-      });
-      if (ok) return url;
-    }
-    try { sessionStorage.setItem(sinImagen, '1'); } catch { /* sin storage */ }
-    return null;
-  })();
-  imagenesProbadas.set(id, p);
-  return p;
+/** Precarga en segundo plano (sin bloquear) los banners de las temáticas dadas; luego están en la caché del navegador. */
+export function precargarBanners(ids) {
+  const lista = [...new Set(ids)].filter((id) => TEMAS_CON_IMAGEN.has(id));
+  const lanzar = () => lista.forEach((id) => { const im = new Image(); im.decoding = 'async'; im.src = urlImagenTema(id); });
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(lanzar, { timeout: 1500 });
+  else setTimeout(lanzar, 300);
 }
 
 /**
- * Banner de una temática: fondo y escena dibujados con los colores de la temática, o la imagen
- * del usuario si existe. `titulo` va en un rótulo de fondo sólido (legible sobre cualquier imagen).
+ * Banner de una temática. Con imagen: nace con el <img> directo (sin sonda) sobre el color base de la temática y aparece
+ * con un fundido corto; el dibujo SVG solo se inserta si la imagen falla. Sin imagen: solo el dibujo.
+ * `titulo` va en un rótulo de fondo sólido (legible sobre cualquier imagen).
  */
 export function crearBanner(temaId, titulo, { subtitulo = null } = {}) {
   const movil = typeof matchMedia === 'function' && matchMedia('(max-width: 767px)').matches;
   const [x0, ancho] = movil ? (VISTA_MOVIL[temaId] || [180, 440]) : [0, 800];
-  const escena = svg(`<svg class="banner-escena" viewBox="${x0} 0 ${ancho} 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g>${ESCENAS[temaId] || ESCENAS['minimal-oscuro']}</g></svg>`);
-  const el = h('div', { class: 'banner-tema', 'data-tema': temaId },
-    escena,
+  const crearEscena = () => svg(`<svg class="banner-escena" viewBox="${x0} 0 ${ancho} 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><g>${ESCENAS[temaId] || ESCENAS['minimal-oscuro']}</g></svg>`);
+  const conImagen = TEMAS_CON_IMAGEN.has(temaId);
+  const el = h('div', { class: conImagen ? 'banner-tema con-imagen' : 'banner-tema', 'data-tema': temaId },
+    conImagen ? null : crearEscena(),
     h('div', { class: 'banner-rotulo' },
       h('h1', {}, titulo),
       subtitulo ? h('p', {}, subtitulo) : null));
-  imagenDeTema(temaId).then((url) => {
-    if (!url || !el.isConnected) return;
-    const img = h('img', { class: 'banner-foto', alt: '', decoding: 'async' });
-    img.addEventListener('load', () => { el.classList.add('con-foto'); setTimeout(() => img.classList.add('lista'), 30); }, { once: true });
-    img.src = url;                                   // ya está en caché (la sonda la cargó): aparece con un fundido corto sobre el dibujo
+  if (conImagen) {
+    const img = h('img', { class: 'banner-foto', alt: '', decoding: 'async', fetchpriority: 'high' });
+    img.addEventListener('load', () => img.classList.add('lista'), { once: true });
+    img.addEventListener('error', () => {            // la imagen falló: se muestra el dibujo
+      img.remove();
+      el.classList.remove('con-imagen');
+      el.prepend(crearEscena());
+    }, { once: true });
+    img.src = urlImagenTema(temaId);
     el.prepend(img);
-  });
+    if (img.complete && img.naturalWidth > 0) img.classList.add('lista');   // ya estaba en caché
+  }
   return el;
 }
