@@ -1,4 +1,4 @@
-// Nieve animada liviana. Respeta "reducir movimiento" y se puede apagar.
+// Nieve animada, fina y sutil. Respeta "reducir movimiento" y se puede apagar.
 import { prefs } from '../../js/ui.js';
 
 const PREF_KEY = 'buzon-nieve';
@@ -17,10 +17,10 @@ export function initSnow(canvas) {
     return {
       x: Math.random() * w,
       y: anywhere ? Math.random() * hgt : -8,
-      r: 1 + Math.random() * 2.6,
-      speed: 0.3 + Math.random() * 0.9,
+      r: 0.6 + Math.random() * 1.4,
+      speed: 0.22 + Math.random() * 0.55,
       drift: Math.random() * Math.PI * 2,
-      alpha: 0.45 + Math.random() * 0.5,
+      alpha: 0.22 + Math.random() * 0.4,
     };
   }
 
@@ -31,17 +31,17 @@ export function initSnow(canvas) {
     canvas.width = w * dpr;
     canvas.height = hgt * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const count = Math.round(Math.min(90, (w * hgt) / 14000));
+    const count = Math.round(Math.min(70, (w * hgt) / 17000));
     flakes = Array.from({ length: count }, () => makeFlake(true));
   }
 
   function tick() {
     ctx.clearRect(0, 0, w, hgt);
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = '#eaf2ff';
     for (const f of flakes) {
       f.y += f.speed;
       f.drift += 0.01;
-      f.x += Math.sin(f.drift) * 0.4;
+      f.x += Math.sin(f.drift) * 0.28;
       if (f.y > hgt + 8) Object.assign(f, makeFlake(false));
       ctx.globalAlpha = f.alpha;
       ctx.beginPath();

@@ -12,3 +12,16 @@ amigos/img/cartas/*.jpeg
 
 # Banners pintados originales (se publican solo las versiones .webp optimizadas)
 amigos/img/temas/nuevos/
+
+# Buzón de Navidad: originales de las pinturas (se publican solo los .webp optimizados)
+navidad/img/cartas/originales/
+navidad/img/banners/originales/
+navidad/img/fondo/*.jpg
+navidad/img/fondo/*.jpeg
+navidad/img/fondo/*.png
+navidad/img/cartas/*.jpg
+navidad/img/cartas/*.jpeg
+navidad/img/cartas/*.png
+navidad/img/banners/*.jpg
+navidad/img/banners/*.jpeg
+navidad/img/banners/*.png
