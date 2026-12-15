@@ -266,7 +266,7 @@ const VISTA_MOVIL = {
 
 // Temáticas con banner de imagen (img/temas/<id>.webp). Se cambia VERSION_IMAGENES al reemplazar una imagen para romper la caché.
 export const TEMAS_CON_IMAGEN = new Set(['percy-jackson', 'friends', 'one-piece', 'cobreloa', 'stephen-king', 'hot-wheels']);
-const VERSION_IMAGENES = 1;
+const VERSION_IMAGENES = 2;
 const urlImagenTema = (id) => new URL(`img/temas/${id}.webp?v=${VERSION_IMAGENES}`, document.baseURI).href;
 
 /** Precarga en segundo plano (sin bloquear) los banners de las temáticas dadas; luego están en la caché del navegador. */

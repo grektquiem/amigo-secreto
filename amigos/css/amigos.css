@@ -410,7 +410,7 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
 .bienvenida .btn { justify-self: start; margin-top: 6px; }
 
 /* ---- Perfil / Mi lista: banner de la temática ------------------------------ */
-.perfil-portada { position: relative; --alto-banner: 190px; margin-bottom: 20px; }
+.perfil-portada { position: relative; --alto-banner: 215px; margin-bottom: 20px; }
 .banner-tema {
   position: relative; height: var(--alto-banner); overflow: hidden; background: var(--card-fondo);
   border-radius: 24px 14px 26px 12px / 14px 24px 12px 26px; box-shadow: 5px 6px 0 rgba(42, 34, 48, .2);
@@ -424,11 +424,19 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
 .banner-escena .ct { fill: #15151a; stroke: #15151a; }
 .banner-escena .cn { fill: #0b0b0e; stroke: #0b0b0e; }
 .banner-escena [fill="none"] { fill: none !important; }
-.banner-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 50%; display: block; opacity: 0; transition: opacity .45s ease; }
+.banner-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--bx, 70%) var(--by, 50%); display: block; opacity: 0; transition: opacity .45s ease; }
 .banner-foto.lista { opacity: 1; }
 .banner-tema.con-imagen { background: var(--arte-base); }   /* color de la temática mientras carga la imagen */
 .banner-tema.con-imagen::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .18)); }
-@media (min-width: 768px) { .banner-foto { object-position: 100% 20%; } [data-tema="friends"] .banner-foto { object-position: 100% 42%; } [data-tema="one-piece"] .banner-foto { object-position: 100% 45%; } [data-tema="cobreloa"] .banner-foto { object-position: 100% 75%; } [data-tema="stephen-king"] .banner-foto { object-position: 100% 30%; } }   /* escritorio: banner más ancho que 8:3, se recorta abajo más que arriba */
+/* Encuadre de cada pintura (object-position). Móvil: banner casi 16:9, se recorta poco y se va hacia el motivo (derecha).
+   Escritorio: banner mucho más ancho que 16:9, se recorta arriba/abajo y --byd baja o sube el foco según dónde está el motivo. */
+[data-tema="percy-jackson"] .banner-foto { --bx: 80%; --by: 40%; --byd: 60%; }
+[data-tema="friends"] .banner-foto { --bx: 80%; --by: 70%; --byd: 85%; }
+[data-tema="one-piece"] .banner-foto { --bx: 85%; --by: 70%; --byd: 80%; }
+[data-tema="cobreloa"] .banner-foto { --bx: 75%; --by: 100%; --byd: 100%; }
+[data-tema="stephen-king"] .banner-foto { --bx: 75%; --by: 20%; --byd: 12%; }
+[data-tema="hot-wheels"] .banner-foto { --bx: 70%; --by: 70%; --byd: 90%; }
+@media (min-width: 768px) { .banner-foto { object-position: 50% var(--byd, 50%); } }
 @media (prefers-reduced-motion: reduce) { .banner-foto, .carta-ilustracion { transition: none; } }
 .banner-rotulo {
   position: absolute; z-index: 2; top: 14px; left: 14px; max-width: 78%;
@@ -444,7 +452,7 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
 .perfil-datos p { margin: 0 0 4px; }
 .vinculo-volver { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 6px; font-weight: 800; }
 @media (min-width: 768px) {
-  .perfil-portada { --alto-banner: 290px; }
+  .perfil-portada { --alto-banner: 360px; }
   .banner-rotulo { top: 20px; left: 22px; max-width: 60%; padding: 8px 20px 10px; }
   .banner-rotulo h1 { font-size: 2.6rem; }
   .perfil-portada .perfil-carta { left: 28px; top: calc(var(--alto-banner) - 90px); width: 170px; }

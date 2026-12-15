@@ -9,3 +9,6 @@ portada/img/*.jpeg
 
 # Ilustraciones originales de las cartas (se publican solo las versiones .webp optimizadas)
 amigos/img/cartas/*.jpeg
+
+# Banners pintados originales (se publican solo las versiones .webp optimizadas)
+amigos/img/temas/nuevos/

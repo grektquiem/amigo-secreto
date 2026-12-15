@@ -11,14 +11,14 @@ Ver «Banners de temáticas» más abajo. Anota aquí la fuente y el permiso de 
 
 ## Banners de temáticas
 
-Ilustraciones generadas por el usuario con Gemini (Google) para este proyecto. Las versiones publicadas están en `img/temas/` (WebP optimizado, 1600 x 600); los originales no se suben al repositorio.
+Ilustraciones pintadas (estilo cinematográfico, 16:9) generadas por el usuario con Gemini (Google) para este proyecto, en el mismo estilo de las ilustraciones de las cartas. Las versiones publicadas están en `img/temas/` (WebP optimizado, 1600 x 900; el recorte lo hace el CSS); los originales (`.jpeg`, en `img/temas/nuevos/`) no se suben al repositorio.
 
-- `img/temas/percy-jackson.webp` (origen: "percy jackson banner.jpeg")
-- `img/temas/friends.webp` (origen: "friends banner.jpeg")
-- `img/temas/one-piece.webp` (origen: "one piece banner.jpeg")
-- `img/temas/cobreloa.webp` (origen: "cobreloa banner.jpeg")
-- `img/temas/stephen-king.webp` (origen: "stephen king banner.jpeg", La Torre Oscura)
-- `img/temas/hot-wheels.webp` (origen: "hotwheels banner.jpeg")
+- `img/temas/percy-jackson.webp` (origen: `nuevos/percy-jackson.jpeg`)
+- `img/temas/friends.webp` (origen: `nuevos/friends.jpeg`)
+- `img/temas/one-piece.webp` (origen: `nuevos/one-piece.jpeg`)
+- `img/temas/cobreloa.webp` (origen: `nuevos/cobreloa.jpeg`)
+- `img/temas/stephen-king.webp` (origen: `nuevos/stephen-king.jpeg`, La Torre Oscura)
+- `img/temas/hot-wheels.webp` (origen: `nuevos/hot-wheels.jpeg`)
 
 ## Ilustraciones de cartas
 
