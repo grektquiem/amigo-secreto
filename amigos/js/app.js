@@ -44,7 +44,7 @@ const MENSAJES = {
   server: 'Ocurrió un error. Intenta nuevamente.',
   forbidden: 'No tienes permiso para hacer esto.',
   auth: 'Tu sesión expiró. Vuelve a ingresar.',
-  weak: 'La contraseña debe tener entre 8 y 72 caracteres.',
+  weak: 'La contraseña debe tener al menos 8 caracteres.',
   same: 'La contraseña nueva debe ser distinta de la actual.',
   drawn: 'El sorteo ya se hizo. Para cambiar esto, primero hay que rehacer el sorteo.',
   revealed: 'Alguien ya reveló su amigo secreto: no se puede rehacer el sorteo.',
@@ -429,7 +429,7 @@ function formClave({ forzado, onDone }) {
     },
   },
   h('div', {}, h('label', { for: 'pw-actual' }, forzado ? 'Contraseña temporal (la que te dieron)' : 'Contraseña actual'), actual),
-  h('div', {}, h('label', { for: 'pw-nueva' }, 'Contraseña nueva (8 a 72 caracteres)'), nueva),
+  h('div', {}, h('label', { for: 'pw-nueva' }, 'Contraseña nueva (mínimo 8 caracteres)'), nueva),
   h('div', {}, h('label', { for: 'pw-repetir' }, 'Repite la contraseña nueva'), repetir),
   msg, boton);
   return form;
