@@ -19,3 +19,14 @@ Ilustraciones generadas por el usuario con Gemini (Google) para este proyecto. L
 - `img/temas/cobreloa.webp` (origen: "cobreloa banner.jpeg")
 - `img/temas/stephen-king.webp` (origen: "stephen king banner.jpeg", La Torre Oscura)
 - `img/temas/hot-wheels.webp` (origen: "hotwheels banner.jpeg")
+
+## Ilustraciones de cartas
+
+Ilustraciones verticales (pintura cinematográfica, 3:4) generadas por el usuario con Gemini (Google) para este proyecto. Las versiones publicadas están en `img/cartas/` (WebP optimizado: `<tema>.webp` de 600 x 800 y `<tema>-mini.webp` de 240 x 320 para la ruleta); los originales (`.jpeg`) no se suben al repositorio.
+
+- `img/cartas/percy-jackson.webp`: pino con el vellocino dorado sobre el campamento y el mar.
+- `img/cartas/friends.webp`: sofá Chesterfield naranja, pared de ladrillo y ventana de Nueva York.
+- `img/cartas/one-piece.webp`: velero al atardecer y un sombrero de paja flotando.
+- `img/cartas/cobreloa.webp`: zorro mirando un estadio iluminado con bengalas bajo un cielo estrellado.
+- `img/cartas/stephen-king.webp`: torre negra en un campo de rosas (La Torre Oscura).
+- `img/cartas/hot-wheels.webp`: autito rojo en un loop naranja sobre un escritorio.

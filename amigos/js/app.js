@@ -5,10 +5,10 @@ import {
 } from '../../js/ui.js';
 import {
   TEMAS, TEMA_DEFECTO, temaValido, temaPorId, aplicarTema, cargarFuente,
-  PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial, colorEfectivo,
+  PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial, colorEfectivo, usaCartaIlustrada, urlCarta, POSICION_CARTA,
 } from './temas.js';
 import { cargarImagenes, dibujarRuleta, girarRuleta } from './ruleta.js';
-import { crearCarta, activarEfecto, crearDorso, crearCartaVolteable } from './carta.js';
+import { crearCarta, activarEfecto, crearDorso, crearCartaVolteable, precargarCartas } from './carta.js';
 import { lanzarConfeti } from './confeti.js';
 import {
   logoAmigos, mascota, dibujoSorteo, dibujoLista, dibujoColeccion, crearBanner, precargarBanners,
@@ -587,7 +587,8 @@ function viewInicio() {
     bienvenida('coleccion', 'Bienvenido a la colección',
       'Cada carta es un amigo. Tócala para ver su lista de deseos, o agárrala y muévela: no se enoja.'),
     cartas.length ? h('ul', { class: 'coleccion' }, cartas) : h('p', { class: 'muted' }, 'Aún no hay participantes.'));
-  precargarBanners(participantes.map((p) => p.tema));   // en segundo plano: al tocar una carta el banner ya está en caché
+  precargarBanners(participantes.map((p) => p.tema));
+  precargarCartas(participantes.map((p) => perfilCompleto(p)).filter((p) => !p.avatar_path));   // ilustraciones de las cartas visibles   // en segundo plano: al tocar una carta el banner ya está en caché
 }
 
 // ---------------------------------------------------------------------------
@@ -774,7 +775,7 @@ function viewSorteo() {
 
   panel.append(
     bienvenida('sorteo', 'Aquí se decide tu destino',
-      'Cuando llegue la hora, toca el botón y deja que la ruleta haga lo suyo. Es secreto: nadie más ve a quién te salió.'),
+      'Cuando llegue la hora, toca el botón y deja que la ruleta haga lo suyo. Es secreto: nadie más ve a quién te salió.') || '',   // ya cerrada: null no debe salir como texto
     h('h1', { class: 'intro-sorteo' }, 'Tu amigo secreto'),
     h('p', { class: 'muted intro-sorteo' }, 'Es secreto: solo tú ves quién te salió. Puedes volver a verlo cuando quieras.'),
     boton, estado, area);
@@ -785,10 +786,14 @@ async function mostrarRuleta(area, estado, receptor) {
   clear(area);
   const otros = state.profiles.filter((p) => p.is_participant && p.id !== state.me.id);
   if (!otros.some((p) => p.id === receptor.id)) otros.push(receptor);       // por seguridad
-  const items = otros.map((p) => ({
-    id: p.id, nombre: p.display_name, color: colorEfectivo(perfilCompleto(p), !!p.avatar_path),
-    foto: p.avatar_path ? api.avatarUrl(p.avatar_path) : null,
-  }));
+  const items = otros.map((p) => {
+    const ilustrada = !p.avatar_path && usaCartaIlustrada(perfilCompleto(p));   // sin foto ni color propio: miniatura de su carta
+    return {
+      id: p.id, nombre: p.display_name, color: colorEfectivo(perfilCompleto(p), !!p.avatar_path),
+      foto: p.avatar_path ? api.avatarUrl(p.avatar_path) : (ilustrada ? urlCarta(p.tema, true) : null),
+      pos: ilustrada ? POSICION_CARTA[p.tema] : null,
+    };
+  });
   const indice = items.findIndex((it) => it.id === receptor.id);
 
   const canvas = h('canvas', {
