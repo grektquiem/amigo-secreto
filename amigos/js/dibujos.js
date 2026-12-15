@@ -133,23 +133,31 @@ const olas = (y, clase, alto = 14) =>
 
 const ESCENAS = {
   'stephen-king': `
-    <ellipse class="cb" opacity=".13" cx="420" cy="120" rx="460" ry="62"/>
-    <ellipse class="cb" opacity=".10" cx="300" cy="160" rx="360" ry="40"/>
-    <g class="cn">
-      <path d="M338 196 L364 132 L390 196Z"/><path d="M344 168 L364 104 L384 168Z"/><rect x="361" y="190" width="6" height="14"/>
-      <path d="M382 200 L410 140 L438 200Z"/><path d="M390 172 L410 112 L430 172Z"/><rect x="407" y="196" width="6" height="12"/>
-      <path d="M470 196 V150 L515 118 L560 150 V196Z"/><rect x="534" y="118" width="10" height="22"/>
-      <path d="M690 200 L718 136 L746 200Z"/><path d="M698 172 L718 108 L738 172Z"/><rect x="715" y="196" width="6" height="12"/>
-      <path d="M740 204 L766 150 L792 204Z"/><path d="M746 178 L766 122 L786 178Z"/>
+    <defs>
+      <linearGradient id="cielo-torre" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#2a0409"/><stop offset=".55" stop-color="#a50f1d"/><stop offset="1" stop-color="#f0603a"/>
+      </linearGradient>
+      <linearGradient id="arena-torre" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#d9a85c"/><stop offset="1" stop-color="#9a6b32"/>
+      </linearGradient>
+    </defs>
+    <rect fill="url(#cielo-torre)" x="0" y="0" width="800" height="200"/>
+    <g fill="#2a0409" opacity=".55">
+      <path d="M0 14 L640 34 L0 56Z"/><path d="M0 84 L640 40 L0 122Z"/><path d="M800 20 L650 36 L800 62Z"/><path d="M800 96 L650 42 L800 130Z"/>
     </g>
-    <rect fill="#ffd54a" x="488" y="158" width="14" height="16" rx="2"/><rect fill="#ffd54a" x="526" y="158" width="14" height="16" rx="2"/>
-    <ellipse class="cb" opacity=".24" cx="470" cy="194" rx="320" ry="18"/>
-    <path class="cn" d="M0 208 Q200 192 400 206 T800 202 V240 H0Z"/>
-    <ellipse class="cb" opacity=".14" cx="300" cy="222" rx="420" ry="16"/>
-    <path class="cb" opacity=".55" fill="none" stroke-width="2" stroke-linecap="round" d="M630 92 C622 116 640 130 630 152 C624 168 634 178 630 196"/>
-    <path class="c3" d="M630 88 l-6 8 h12z"/>
-    <ellipse class="c3" cx="630" cy="62" rx="25" ry="29"/>
-    <path class="cb" opacity=".5" fill="none" stroke-width="3" stroke-linecap="round" d="M617 50 q3 -9 12 -12"/>`,
+    <g fill="#ffb27a" opacity=".22"><path d="M0 62 L640 38 L0 76Z"/><path d="M800 70 L650 40 L800 82Z"/></g>
+    <path fill="none" stroke="#0b0b0e" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="M510 112 Q522 98 532 112 Q542 98 554 110"/>
+    <ellipse fill="#0b0b0e" cx="532" cy="113" rx="5" ry="3"/>
+    <path fill="url(#arena-torre)" d="M0 192 Q200 182 400 190 T800 188 V240 H0Z"/>
+    <path fill="#0b0b0e" d="M614 194 L628 30 H652 L666 194Z"/>
+    <path fill="#0b0b0e" d="M622 34 L626 8 H654 L658 34Z"/><path fill="#0b0b0e" d="M630 10 L634 0 H646 L650 10Z"/>
+    ${Array.from({ length: 9 }, (_, i) => `<circle fill="#ffcf6b" cx="${640 + Math.round(7 * Math.sin(i * 1.4))}" cy="${48 + i * 16}" r="2.6"/>`).join('')}
+    <path fill="#7a4f22" opacity=".55" d="M0 214 Q200 204 400 214 T800 210 V240 H0Z"/>
+    <path fill="#1f3b22" d="M340 240 Q400 202 480 210 T640 206 T800 204 V240Z"/>
+    ${Array.from({ length: 30 }, (_, i) => {
+      const x = 372 + i * 14.5 + (i % 3) * 3; const y = 204 + ((i * 7) % 16);
+      return `<path fill="none" stroke="#1f3b22" stroke-width="2" d="M${x} ${y + 5} V240"/><circle fill="#d3162c" cx="${x}" cy="${y}" r="6"/><circle fill="#7a0912" cx="${x}" cy="${y}" r="2.6"/>`;
+    }).join('')}`,
   'percy-jackson': `
     <circle class="c2" cx="140" cy="64" r="26" opacity=".35"/>
     <path class="c2" d="M640 70 V190 M612 76 V104 Q612 124 640 124 Q668 124 668 104 V76 M640 62 L632 78 M640 62 L648 78" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -296,9 +304,10 @@ export function crearBanner(temaId, titulo, { subtitulo = null } = {}) {
       subtitulo ? h('p', {}, subtitulo) : null));
   imagenDeTema(temaId).then((url) => {
     if (!url || !el.isConnected) return;
-    const img = h('img', { class: 'banner-foto', src: url, alt: '', decoding: 'async' });
+    const img = h('img', { class: 'banner-foto', alt: '', decoding: 'async' });
+    img.addEventListener('load', () => { el.classList.add('con-foto'); setTimeout(() => img.classList.add('lista'), 30); }, { once: true });
+    img.src = url;                                   // ya está en caché (la sonda la cargó): aparece con un fundido corto sobre el dibujo
     el.prepend(img);
-    el.classList.add('con-foto');
   });
   return el;
 }

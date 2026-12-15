@@ -71,7 +71,7 @@ db.wishes.push(
   deseo('dani', 2, 'Sombrero de paja'),
   deseo('kevin', 1, 'Bufanda de fútbol', 'https://example.com/bufanda'),
   deseo('kevin', 2, 'Balón de cancha'),
-  deseo('rodri', 1, 'Novela de terror', 'https://example.com/novela', 'Cualquiera de bolsillo'),
+  deseo('rodri', 1, 'Novela de aventuras', 'https://example.com/novela', 'Cualquiera de bolsillo'),
   deseo('jose', 1, 'Autitos de colección', 'https://example.com/autitos'),
   deseo('jose', 2, 'Pista de carreras'),
 );

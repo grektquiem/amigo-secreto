@@ -73,7 +73,7 @@ function fijarVista(...nodos) {
       `Modo demostración: datos de ejemplo en memoria, sin Supabase. Clave de todos: ${api.demoInfo.clave}. `,
       'El sorteo se abre unos 20 segundos después de abrir la página.'));
   }
-  root.append(...nodos);
+  root.append(...nodos.filter(Boolean));
   root.focus({ preventScroll: true });
 }
 

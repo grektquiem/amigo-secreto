@@ -32,9 +32,9 @@ export const TEMAS = [
   },
   {
     id: 'stephen-king',
-    nombre: 'Stephen King',
-    descripcion: 'Niebla, rojo sangre e impermeable amarillo.',
-    fuentes: 'family=Creepster&family=Source+Sans+3:wght@400;600;700',
+    nombre: 'Stephen King · La Torre Oscura',
+    descripcion: 'Atardecer carmesí, torre negra, rosas y desierto.',
+    fuentes: 'family=Rye&family=Source+Sans+3:wght@400;600;700',
   },
   {
     id: 'hot-wheels',
