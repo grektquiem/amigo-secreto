@@ -5,76 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#fbf6ea">
-  <meta name="description" content="rodruu: elige entre el Buzón de Navidad y Amigos.">
-  <title>rodruu</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='4' width='56' height='56' rx='16' fill='%23ff8a65' stroke='%232a2230' stroke-width='5'/%3E%3Cpath d='M22 44V24m0 8c2-6 8-9 14-8' fill='none' stroke='%23fffdf6' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#1a1220">
+  <meta name="description" content="druu: elige entre el Buzón de Navidad y Amigo secreto.">
+  <title>druu</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231a1220'/%3E%3Ctext x='32' y='47' text-anchor='middle' font-family='Georgia,serif' font-size='44' fill='%23efe4d2'%3Ed%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Caveat+Brush&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="portada/css/portada.css">
 </head>
 <body>
-  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
-    <filter id="mano" x="-5%" y="-5%" width="110%" height="110%">
-      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="7" result="r"/>
-      <feDisplacementMap in="SourceGraphic" in2="r" scale="3"/>
-    </filter>
-  </svg>
+  <picture>
+    <source media="(max-aspect-ratio: 1/1)" srcset="portada/img/fondo-movil.webp">
+    <source media="(max-width: 1400px)" srcset="portada/img/fondo-1280.webp">
+    <img class="fondo" src="portada/img/fondo.webp" alt="" width="1920" height="1080" decoding="async" fetchpriority="high">
+  </picture>
+  <div class="velo" aria-hidden="true"></div>
 
   <main class="portada">
-    <header class="cabecera">
-      <h1 class="logo" aria-label="rodruu">
-        <svg viewBox="0 0 340 130" role="img" aria-hidden="true" focusable="false">
-          <text class="l-sombra" x="170" y="96" text-anchor="middle">rodruu</text>
-          <text class="l-trazo" x="170" y="92" text-anchor="middle">rodruu</text>
-          <text class="l-relleno" x="170" y="92" text-anchor="middle">rodruu</text>
-          <path class="l-subrayado" d="M52 108 Q120 120 170 109 T290 107" />
-          <path class="l-chispa" d="M24 38 l5 12 12 5 -12 5 -5 12 -5 -12 -12 -5 12 -5z"/>
-          <path class="l-chispa" d="M312 22 l4 9 9 4 -9 4 -4 9 -4 -9 -9 -4 9 -4z"/>
-        </svg>
-      </h1>
-      <p class="lema">Dos cositas para jugar con los amigos. ¿Cuál abrimos hoy?</p>
-    </header>
-
-    <nav class="puertas" aria-label="Elige una app">
-      <a class="puerta puerta-navidad" href="navidad/">
-        <span class="dibujo" aria-hidden="true">
-          <svg viewBox="0 0 250 150" focusable="false">
-            <g class="copos" fill="#fff">
-              <circle cx="22" cy="20" r="4"/><circle cx="70" cy="10" r="3"/><circle cx="120" cy="24" r="4"/>
-              <circle cx="170" cy="12" r="3"/><circle cx="200" cy="40" r="4"/><circle cx="44" cy="52" r="3"/>
-            </g>
-            <path d="M150 130 L180 82 L165 82 L188 48 L174 48 L196 14 L218 48 L204 48 L226 82 L211 82 L240 130Z" fill="#1f7a45" transform="translate(-34 6)"/>
-            <rect x="149" y="124" width="12" height="14" fill="#6b4226"/>
-            <g class="regalo">
-              <rect x="40" y="86" width="74" height="52" rx="5" fill="#d3162c" stroke="#2a2230" stroke-width="4"/>
-              <rect x="70" y="86" width="14" height="52" fill="#ffd54a" stroke="#2a2230" stroke-width="3"/>
-              <rect x="34" y="70" width="86" height="20" rx="5" fill="#e8384d" stroke="#2a2230" stroke-width="4"/>
-              <path d="M77 70 C60 44 40 56 62 68 M77 70 C94 44 114 56 92 68" fill="none" stroke="#ffd54a" stroke-width="6" stroke-linecap="round"/>
-            </g>
-          </svg>
-        </span>
-        <span class="rotulo">Buzón de Navidad</span>
-        <span class="texto">Listas de deseos de la familia, con nieve y todo.</span>
-        <span class="boton">Entrar</span>
-      </a>
-
-      <a class="puerta puerta-amigos" href="amigos/">
-        <span class="dibujo" aria-hidden="true">
-          <span class="abanico">
-            <span class="c c1"><i></i></span>
-            <span class="c c2"><i></i></span>
-            <span class="c c3"><i></i></span>
-          </span>
-        </span>
-        <span class="rotulo">Amigos</span>
-        <span class="texto">Amigo secreto con cartas coleccionables y ruleta.</span>
-        <span class="boton">Entrar</span>
-      </a>
-    </nav>
-
-    <footer class="pie">hecho con cariño por rodruu</footer>
+    <div class="contenido">
+      <h1 class="logo">druu</h1>
+      <span class="linea" aria-hidden="true"></span>
+      <p class="lema">Elige tu puerta</p>
+      <nav class="opciones" aria-label="Elige una opción">
+        <a class="opcion" href="navidad/">Buzón de Navidad</a>
+        <a class="opcion" href="amigos/">Amigo secreto</a>
+      </nav>
+    </div>
+    <footer class="pie">druu</footer>
   </main>
 </body>
 </html>
