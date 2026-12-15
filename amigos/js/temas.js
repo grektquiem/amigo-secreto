@@ -146,6 +146,25 @@ export const usaArteTema = (p, hayFoto = false) =>
   !hayFoto && (p.setup_done === false || !colorValido(p.avatar_color)
     || p.avatar_color.toLowerCase() === COLOR_DEFECTO);
 
+// Temáticas con ilustración para la carta (img/cartas/<id>.webp y <id>-mini.webp). Lista fija: sin sondas ni 404.
+// Se cambia VERSION_CARTAS al reemplazar una imagen para romper la caché.
+export const TEMAS_CON_CARTA = new Set(['percy-jackson', 'friends', 'one-piece', 'cobreloa', 'stephen-king', 'hot-wheels']);
+const VERSION_CARTAS = 1;
+
+// Dónde queda el motivo en cada ilustración (object-position "x y"): el área de arte de la carta es más ancha que 3:4,
+// así que se recorta arriba/abajo y lo que importa es la posición vertical.
+export const POSICION_CARTA = {
+  'percy-jackson': '50% 55%', friends: '50% 55%', 'one-piece': '60% 80%', cobreloa: '35% 70%',
+  'stephen-king': '50% 55%', 'hot-wheels': '50% 55%',
+};
+
+/** Ilustración de la temática para la carta (o la miniatura, para la ruleta). null si la temática no tiene. */
+export const urlCarta = (tema, mini = false) => (TEMAS_CON_CARTA.has(tema)
+  ? `img/cartas/${tema}${mini ? '-mini' : ''}.webp?v=${VERSION_CARTAS}` : null);
+
+/** La carta muestra la ilustración: sin foto, sin color propio y con temática ilustrada. */
+export const usaCartaIlustrada = (p, hayFoto = false) => usaArteTema(p, hayFoto) && TEMAS_CON_CARTA.has(p.tema);
+
 /** Color con el que se dibuja el avatar de esta persona. */
 export const colorEfectivo = (p, hayFoto = false) =>
   usaArteTema(p, hayFoto) ? (ACENTO_TEMA[p.tema] || COLOR_DEFECTO) : p.avatar_color;

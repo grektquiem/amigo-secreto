@@ -67,7 +67,7 @@ export function cargarImagenes(items, esperaMaxMs = 2500) {
   ]).then(() => mapa);
 }
 
-/** Dibuja la ruleta rotada `theta`. items: [{id, nombre, color, foto}] */
+/** Dibuja la ruleta rotada `theta`. items: [{id, nombre, color, foto, pos?}] */
 export function dibujarRuleta(canvas, items, theta, imagenes = new Map()) {
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
@@ -119,7 +119,11 @@ export function dibujarRuleta(canvas, items, theta, imagenes = new Map()) {
     ctx.fill();
     if (img) {
       ctx.clip();
-      ctx.drawImage(img, x - rAv, y - rAv, rAv * 2, rAv * 2);
+      // recorte cuadrado centrado (o según `pos` "x% y%" de la ilustración); una foto cuadrada se ve entera
+      const lado = Math.min(img.naturalWidth, img.naturalHeight);
+      const [fx, fy] = String(items[i].pos || '50% 50%').split(' ').map((v) => (parseFloat(v) || 50) / 100);
+      ctx.drawImage(img, (img.naturalWidth - lado) * fx, (img.naturalHeight - lado) * fy, lado, lado,
+        x - rAv, y - rAv, rAv * 2, rAv * 2);
     }
     ctx.restore();
 

@@ -1,12 +1,15 @@
 // Carta coleccionable: pieza base de la interfaz.
 //  - crearCarta(perfil, opciones): arma la carta (marco, arte, placa con el nombre, pie).
 //  - activarEfecto(carta): inclinación 3D y brillo holográfico con pointer events.
+//  - precargarCartas(perfiles): precarga las ilustraciones de las cartas.
 //  - crearDorso(): dorso común de todas las cartas.
 //  - crearCartaVolteable(perfil, opciones): dorso que se voltea en 3D y muestra la carta.
 // Los colores del marco, la placa y el patrón vienen de css/temas.css (--carta-*).
 // Todo el texto se inserta como texto (nunca innerHTML) y los estilos dinámicos usan CSSOM (CSP).
 import { h } from '../../js/ui.js';
-import { colorValido, COLOR_DEFECTO, tintaSobre, inicial, usaArteTema } from './temas.js';
+import {
+  colorValido, COLOR_DEFECTO, tintaSobre, inicial, usaArteTema, usaCartaIlustrada, urlCarta, POSICION_CARTA,
+} from './temas.js';
 
 export const INCLINACION_MAX = 12;           // grados
 export const VOLTEO_MS = 800;                // duración del volteo (debe coincidir con .flip-in en amigos.css)
@@ -28,8 +31,23 @@ export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = fal
     arte.style.setProperty('--av', color);
     arte.style.setProperty('--av-ink', tintaSobre(color));
   }
+  const ilustrada = usaCartaIlustrada(perfil, !!fotoUrl);      // sin foto ni color propio: la ilustración de su temática
+  const letra = () => h('span', { class: 'carta-inicial', 'aria-hidden': 'true' }, inicial(perfil.display_name));
   if (fotoUrl) arte.append(h('img', { src: fotoUrl, alt: '', decoding: 'async', draggable: 'false' }));
-  else arte.append(h('span', { class: 'carta-inicial', 'aria-hidden': 'true' }, inicial(perfil.display_name)));
+  else if (ilustrada) {
+    arte.classList.add('carta-arte-ilustrada');
+    arte.style.setProperty('--pos-arte', POSICION_CARTA[perfil.tema] || '50% 50%');
+    const img = h('img', { class: 'carta-ilustracion', alt: '', decoding: 'async', draggable: 'false' });
+    img.addEventListener('load', () => img.classList.add('lista'), { once: true });
+    img.addEventListener('error', () => {                      // la imagen falló: vuelve la inicial
+      img.remove();
+      arte.classList.remove('carta-arte-ilustrada');
+      arte.append(letra());
+    }, { once: true });
+    img.src = urlCarta(perfil.tema);
+    arte.append(img);
+    if (img.complete && img.naturalWidth > 0) img.classList.add('lista');   // ya estaba en caché
+  } else arte.append(letra());
 
   const textoDeseos = deseos == null ? null
     : deseos === 0 ? 'Sin deseos' : `${deseos} ${deseos === 1 ? 'deseo' : 'deseos'}`;
@@ -47,12 +65,20 @@ export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = fal
 
   const etiqueta = `${perfil.display_name}${textoDeseos ? `, ${textoDeseos}` : ''}${propio ? ' (tú)' : ''}`;
   return h(href ? 'a' : 'div', {
-    class: `carta carta-${tam}`,
+    class: `carta carta-${tam}${ilustrada ? ' carta-ilustrada' : ''}`,
     'data-tema': perfil.tema,
     href,
     role: href ? null : 'group',
     'aria-label': href ? `${etiqueta}: ver lista de deseos` : etiqueta,
   }, interior);
+}
+
+/** Precarga en segundo plano las ilustraciones de las cartas de estos perfiles (las que van sin foto ni color propio). */
+export function precargarCartas(perfiles) {
+  const urls = [...new Set(perfiles.filter((p) => usaCartaIlustrada(p)).map((p) => urlCarta(p.tema)))];
+  const lanzar = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; });
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(lanzar, { timeout: 1500 });
+  else setTimeout(lanzar, 300);
 }
 
 /**
