@@ -1,18 +1,16 @@
-// Amigos · aplicación (SPA con rutas por hash). Todo el contenido de usuario se inserta como texto.
+// Loh' the rial · aplicación (SPA con rutas por hash). Todo el contenido de usuario se inserta como texto.
 // Con ?demo=1 usa demo.js (datos en memoria) en vez de api.js (Supabase).
 import {
   h, clear, fmtDate, fmtCLP, normalizeUrl, domainOf, toast, errorText,
 } from '../../js/ui.js';
 import {
-  TEMAS, TEMA_DEFECTO, temaValido, temaPorId, aplicarTema, cargarFuente,
-  PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial, colorEfectivo, usaCartaIlustrada, urlCarta, POSICION_CARTA,
+  TEMAS, TEMA_DEFECTO, temaValido, aplicarTema,
+  PALETA, COLOR_DEFECTO, colorValido, tintaSobre, inicial, colorEfectivo, usaCartaIlustrada, urlCarta,
 } from './temas.js';
-import { cargarImagenes, dibujarRuleta, girarRuleta } from './ruleta.js';
+import { correrCarrusel } from './carrusel.js';
 import { crearCarta, activarEfecto, crearDorso, crearCartaVolteable, precargarCartas } from './carta.js';
 import { lanzarConfeti } from './confeti.js';
-import {
-  logoAmigos, mascota, dibujoSorteo, dibujoLista, dibujoColeccion, crearBanner, precargarBanners,
-} from './dibujos.js';
+import { svg, iconoLinea, crearBanner, crearFondoTema, precargarBanners } from './dibujos.js';
 import * as sonido from './sonido.js';
 
 const DEMO = new URLSearchParams(location.search).get('demo') === '1';
@@ -23,7 +21,7 @@ const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp'];
 
 const state = {
   session: null, me: null, settings: null, profiles: [], wishes: [],
-  offsetMs: 0, loaded: false, timers: [], cleanups: [], token: 0,
+  offsetMs: 0, loaded: false, timers: [], cleanups: [], token: 0, reveladas: new Set(),
 };
 
 const root = document.getElementById('app');
@@ -103,7 +101,6 @@ const perfilCompleto = (p) => {
 const contarDeseos = (id) => state.wishes.filter((w) => w.user_id === id).length;
 
 function cartaDe(p, { interactiva = true, ...opciones } = {}) {
-  cargarFuente(p.tema);
   const el = crearCarta(perfilCompleto(p), { fotoUrl: p.avatar_path ? api.avatarUrl(p.avatar_path) : null, ...opciones });
   if (interactiva) state.cleanups.push(activarEfecto(el));
   return el;
@@ -130,7 +127,6 @@ function bienvenida(id, titulo, texto) {
 
 // Portada de una persona: banner de su temática, su carta montada sobre el borde y sus datos.
 function portadaPerfil(p, { titulo, propio = false, datos = [] }) {
-  cargarFuente(p.tema);
   return h('div', { class: 'perfil-portada' },
     crearBanner(p.tema, titulo),
     h('div', { class: 'perfil-carta' }, cartaDe(p, { propio, deseos: contarDeseos(p.id), tam: 'md' })),
@@ -208,7 +204,6 @@ async function refrescarDeseos() {
 
 function aplicarTemaUsuario() {
   const tema = state.me ? state.me.tema : TEMA_DEFECTO;
-  cargarFuente(tema);
   aplicarTema(document.documentElement, tema);
 }
 
@@ -224,7 +219,7 @@ async function cerrarSesion() {
 // ---------------------------------------------------------------------------
 // Cuenta atrás hasta `hastaMs` (hora del servidor). Llama a onFin al llegar a cero.
 // ---------------------------------------------------------------------------
-function contador(hastaMs, onFin) {
+function contador(hastaMs, onFin, { grande = false } = {}) {
   const unidades = [['dias', 'días'], ['horas', 'horas'], ['min', 'min'], ['seg', 'seg']].map(([k, etiqueta]) => {
     const valor = h('strong', {}, '00');
     return { k, valor, el: h('div', { class: 'unit' }, valor, h('span', {}, etiqueta)) };
@@ -234,7 +229,7 @@ function contador(hastaMs, onFin) {
     if (i) partes.push(h('span', { class: 'sep', 'aria-hidden': 'true' }, ':'));
     partes.push(u.el);
   });
-  const caja = h('div', { class: 'countdown', role: 'timer', 'aria-label': 'Cuenta regresiva hasta el sorteo' }, partes);
+  const caja = h('div', { class: grande ? 'countdown grande' : 'countdown', role: 'timer', 'aria-label': 'Cuenta regresiva hasta el sorteo' }, partes);
   const pad = (n) => String(n).padStart(2, '0');
 
   const tick = () => {
@@ -275,25 +270,26 @@ function editorApariencia(target, { textoBoton = 'Guardar', onSaved, permitirTem
   };
 
   const temaEnviar = () => (permitirTema ? draft.tema : null);   // sin permiso: la temática no se toca
-  cargarFuente(draft.tema);
   const prev = h('div', { class: 'vista-previa-carta' });
   const pintarPrev = () => {                                  // la carta propia, actualizándose en vivo
     clear(prev);
-    cargarFuente(draft.tema);
     prev.append(crearCarta(
       { display_name: target.display_name, avatar_color: draft.color, tema: draft.tema },
       { fotoUrl: draft.modo === 'foto' ? draft.previewUrl : null, propio, tam: 'md' }));
   };
 
   // Temáticas: cada opción se ve con su propio estilo
+  const notaIlus = h('p', { class: 'nota-ilustracion' },
+    'Tu temática tiene carta ilustrada: la ilustración se ve siempre, a menos que subas una foto. ',
+    'El color solo se usa en las temáticas que no tienen ilustración.');
   const temaBtns = TEMAS.map((t) => {
-    if (permitirTema) cargarFuente(t.id);
     return h('button', {
       type: 'button', class: 'tema-opt', role: 'radio', 'data-tema': t.id,
       'aria-checked': String(t.id === draft.tema),
       onclick: () => {
         draft.tema = t.id;
         temaBtns.forEach((b) => b.setAttribute('aria-checked', String(b === btnDe(t.id))));
+        sincronizarModo();
         pintarPrev();
       },
     }, h('strong', {}, t.nombre), h('span', {}, t.descripcion));
@@ -343,11 +339,16 @@ function editorApariencia(target, { textoBoton = 'Guardar', onSaved, permitirTem
     h('p', { class: 'hint' }, 'JPG, PNG o WebP, hasta 2 MB. Se recorta en cuadrado y se achica a 256 px.'));
 
   const btnColor = h('button', { type: 'button', onclick: () => { draft.modo = 'color'; sincronizarModo(); pintarPrev(); } }, 'Color');
+  const hayIlustracion = () => usaCartaIlustrada({ tema: draft.tema });
   const btnFoto = h('button', { type: 'button', onclick: () => { draft.modo = 'foto'; sincronizarModo(); pintarPrev(); } }, 'Foto');
   function sincronizarModo() {
     btnColor.setAttribute('aria-pressed', String(draft.modo === 'color'));
     btnFoto.setAttribute('aria-pressed', String(draft.modo === 'foto'));
     boxFoto.hidden = draft.modo !== 'foto';
+    const ilus = hayIlustracion();                            // con ilustración, el color no cambia la carta
+    btnColor.textContent = ilus ? 'Ilustración' : 'Color';
+    notaIlus.hidden = !(ilus && draft.modo === 'color');
+    boxColor.classList.toggle('sin-efecto', ilus);
   }
 
   const guardar = h('button', { type: 'button', class: 'btn' }, textoBoton);
@@ -394,7 +395,7 @@ function editorApariencia(target, { textoBoton = 'Guardar', onSaved, permitirTem
     h('div', {},
       h('label', {}, 'Avatar'),
       h('div', { class: 'seg', role: 'group', 'aria-label': 'Tipo de avatar' }, btnColor, btnFoto)),
-    boxColor, boxFoto, msg, guardar);
+    boxColor, notaIlus, boxFoto, msg, guardar);
 }
 
 // ---------------------------------------------------------------------------
@@ -491,12 +492,15 @@ function viewLogin() {
       return dorso;
     }));
 
+  const marca = svg('<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5 19 12l-7 8.5L5 12z"/></svg>');
   fijarVista(h('div', { class: 'login' },
-    h('div', { class: 'login-cabecera' }, mascota(), logoAmigos()),
-    h('p', { class: 'lema' }, 'Tu amigo secreto te espera'),
+    h('div', { class: 'login-cabecera' },
+      h('h1', { class: 'logo-serif' }, 'Loh\' the rial'),
+      h('div', { class: 'logo-linea', 'aria-hidden': 'true' }, marca),
+      h('p', { class: 'lema' }, 'Tu amigo secreto te espera')),
     h('section', { class: 'panel stack' },
-      h('h2', {}, '¿Quién anda ahí?'),
-      h('p', { class: 'chiste' }, 'Dime tu usuario y tu clave y te abro la puerta. Prometo no contarle a nadie.'),
+      h('h2', {}, 'Entrar'),
+      h('p', { class: 'chiste' }, 'Ingresa con tu usuario y tu contraseña.'),
       form, demo),
     volverPortada,
     abanico));
@@ -538,7 +542,7 @@ function viewInicio() {
   const misDeseos = contarDeseos(yo.id);
 
   const tarjetaSorteo = h('section', { class: 'pcard pcard-sorteo' },
-    dibujoSorteo(),
+    iconoLinea('sorteo'),
     h('h2', { class: 'rotulo' }, 'El sorteo'),
     abierto ? h('p', {}, 'Ya se abrió. Es hora de saber a quién le vas a regalar.')
       : h('p', {}, `Se abre el ${fechaLarga(s.draw_at)}`),
@@ -549,20 +553,20 @@ function viewInicio() {
       chip(`Intercambio: ${fechaLarga(s.event_at)}`),
       chip(`Monto mínimo ${fmtCLP(s.min_amount)}`)));
 
-  const tarjetaLista = yo.is_participant ? h('section', { class: 'pcard pcard-lista' },
-    dibujoLista(),
+  const tarjetaLista = yo.is_participant ? h('section', { class: 'pcard' },
+    iconoLinea('lista'),
     h('h2', { class: 'rotulo' }, 'Mi lista'),
     h('p', { class: 'grande' }, `${misDeseos} de 3 deseos`),
     h('p', {}, misDeseos === 0 ? 'Aún está en blanco: cuéntale a tu amigo secreto qué te gusta.'
-      : misDeseos < 3 ? 'Todavía te caben deseos.' : 'Lista completa. Bien ahí.'),
+      : misDeseos < 3 ? 'Todavía te caben deseos.' : 'Lista completa.'),
     h('div', { class: 'acciones' }, h('a', { class: 'btn', href: '#/mi-lista' }, isLocked() ? 'Ver mi lista' : 'Editar mi lista'))) : null;
 
   const seccionColeccion = h('div', { id: 'coleccion', class: 'titulo-seccion' },
     h('h2', {}, 'La colección'),
     h('span', { class: 'muted small' }, `${participantes.length} cartas`));
 
-  const tarjetaColeccion = h('section', { class: 'pcard pcard-coleccion' },
-    dibujoColeccion(),
+  const tarjetaColeccion = h('section', { class: 'pcard' },
+    iconoLinea('coleccion'),
     h('h2', { class: 'rotulo' }, 'La colección'),
     h('p', { class: 'grande' }, `${participantes.length} cartas`),
     h('p', {}, 'Tus amigos, en forma de carta.'),
@@ -585,10 +589,10 @@ function viewInicio() {
     h('div', { class: 'portada' }, tarjetaSorteo, tarjetaLista, tarjetaColeccion),
     seccionColeccion,
     bienvenida('coleccion', 'Bienvenido a la colección',
-      'Cada carta es un amigo. Tócala para ver su lista de deseos, o agárrala y muévela: no se enoja.'),
+      'Cada carta es un amigo. Tócala para ver su lista de deseos, o agárrala y muévela.'),
     cartas.length ? h('ul', { class: 'coleccion' }, cartas) : h('p', { class: 'muted' }, 'Aún no hay participantes.'));
   precargarBanners(participantes.map((p) => p.tema));
-  precargarCartas(participantes.map((p) => perfilCompleto(p)).filter((p) => !p.avatar_path));   // ilustraciones de las cartas visibles   // en segundo plano: al tocar una carta el banner ya está en caché
+  precargarCartas(participantes.map((p) => perfilCompleto(p)).filter((p) => !p.avatar_path));   // en segundo plano: ilustraciones de las cartas visibles; al tocar una carta el banner ya está en caché
 }
 
 // ---------------------------------------------------------------------------
@@ -640,10 +644,10 @@ function listaDeseos(owner, puedeEditar) {
     clear(caja);
     if (!lista.length) {
       caja.append(puedeEditar
-        ? h('div', { class: 'vacio-msg' }, h('strong', {}, 'Tu lista está más vacía que el refri a fin de mes'),
+        ? h('div', { class: 'vacio-msg' }, h('strong', {}, 'Tu lista aún está vacía'),
           'Cuéntale a tu amigo secreto qué te haría feliz: tienes 3 espacios.')
         : h('div', { class: 'vacio-msg' }, h('strong', {}, 'Esta lista todavía está en blanco'),
-          'Seguro anda pensando qué pedir. Vuelve más tarde.'));
+          'Vuelve más tarde.'));
     }
     for (const pos of [1, 2, 3]) {
       const w = lista.find((x) => x.position === pos);
@@ -709,8 +713,8 @@ function viewMiLista() {
           : h('p', { class: 'small muted' }, `Podrás editarla hasta el ${fechaLarga(state.settings.edit_lock_at)}`),
       ],
     }),
-    bienvenida('lista', 'Tu lista, tus reglas (más o menos)',
-      'Anota hasta 3 cosas que te harían feliz. Tu amigo secreto las va a leer, así que sé claro y no pidas un auto.'),
+    bienvenida('lista', 'Tu lista',
+      'Anota hasta 3 cosas que te harían feliz. Tu amigo secreto las va a leer, así que sé claro.'),
     h('section', { class: 'notas-seccion' }, listaDeseos(state.me, !bloqueada)));
 }
 
@@ -732,8 +736,32 @@ function viewAmigo(id) {
 }
 
 // ---------------------------------------------------------------------------
-// Sorteo: botón, ruleta y resultado
+// Sorteo: espera, cartas boca abajo, carrusel y revelación
 // ---------------------------------------------------------------------------
+const reducidoActivo = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const claveVisto = () => `amigos-sorteo-visto-${state.me.id}`;
+// Ya vio su resultado en este navegador (solo se guarda un "1": nunca a quién le tocó). En la demo solo vale mientras no se recarga.
+const yaRevelo = () => {
+  if (state.reveladas.has(state.me.id)) return true;
+  if (DEMO) return false;
+  try { return localStorage.getItem(claveVisto()) === '1'; } catch { return false; }
+};
+const marcarRevelo = () => {
+  state.reveladas.add(state.me.id);
+  if (DEMO) return;
+  try { localStorage.setItem(claveVisto(), '1'); } catch { /* sin storage: solo vale en esta sesión */ }
+};
+
+// Espera (con tope) a que carguen las imágenes dadas, para que las cartas no pasen en blanco.
+function esperarImagenes(urls, maxMs = 1500) {
+  const tareas = [...new Set(urls.filter(Boolean))].map((u) => new Promise((resolve) => {
+    const img = new Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = u;
+  }));
+  return Promise.race([Promise.all(tareas), dormir(maxMs)]);
+}
+
 function viewSorteo() {
   const yo = state.me;
   const s = state.settings;
@@ -741,104 +769,155 @@ function viewSorteo() {
     fijarVista(h('section', { class: 'panel' }, h('h1', {}, 'Sorteo'), h('p', {}, mensaje('not_participant'))));
     return;
   }
-  if (!sorteoAbierto()) {
-    fijarVista(h('section', { class: 'panel hero-sorteo' },
-      h('h1', {}, 'Sorteo'),
-      h('p', { class: 'fecha' }, `El sorteo se abre el ${fechaLarga(s.draw_at)}`),
-      contador(dateOf(s.draw_at), () => render())));
+  const escena = h('section', { class: 'sorteo' }, h('div', { class: 'sorteo-fondo', 'aria-hidden': 'true' }));
+  if (!sorteoAbierto()) {                                     // 1. Espera: cuenta regresiva grande
+    escena.append(
+      h('p', { class: 'sobretitulo' }, 'El sorteo'),
+      h('h1', {}, 'Falta poco'),
+      contador(dateOf(s.draw_at), () => render(), { grande: true }),
+      h('p', { class: 'fecha' }, `Se abre el ${fechaLarga(s.draw_at)}`));
+    fijarVista(escena);
     return;
   }
 
-  const area = h('div', {});
+  const token = state.token;
+  const area = h('div', { class: 'sorteo-area' });
   const estado = h('p', { class: 'sr-only', 'aria-live': 'polite' });
-  const boton = h('button', { type: 'button', class: 'btn big btn-revelar btn-ruleta' }, 'Mira quién te salió');
-  const panel = h('section', { class: 'panel stack center sorteo-escena' });
+  const boton = h('button', { type: 'button', class: 'btn big btn-revelar' }, 'Mira quién te salió');
+  const dorsos = h('div', { class: 'abanico-sorteo', 'aria-hidden': 'true' },
+    [-26, -13, 0, 13, 26].map((grados, i) => {                // 2. Cartas boca abajo en abanico
+      const dorso = crearDorso({ tam: 'md' });
+      dorso.style.setProperty('--r', `${grados}deg`);
+      dorso.style.setProperty('--d', `${i * 0.4}s`);
+      dorso.style.zIndex = String(i < 3 ? i : 4 - i);
+      return dorso;
+    }));
+  const intro = h('div', { class: 'sorteo-intro' },
+    bienvenida('sorteo', 'Aquí se decide',
+      'Cuando llegue la hora, toca el botón y deja que las cartas pasen. Es secreto: nadie más ve a quién te salió.') || '',
+    h('p', { class: 'sobretitulo' }, 'El sorteo ya se abrió'),
+    h('h1', {}, 'Tu amigo secreto'),
+    h('p', { class: 'muted' }, 'Es secreto: solo tú ves quién te salió. Puedes volver a verlo cuando quieras.'),
+    dorsos, boton);
+  escena.append(intro, estado, area);
 
+  // `vivo()` deja de ser verdadero apenas se cambia de vista, se cierra sesión o se vuelve a pintar: todo lo asíncrono de abajo
+  // se detiene en silencio (sin carrusel, sonidos, confeti ni marca de "ya lo vio") en cuanto deja de serlo.
+  const ctx = { escena, area, estado, vivo: () => token === state.token };
+  // Al terminar: volver a ver la animación (usa el mismo resultado, sin pedirlo otra vez al servidor)
+  ctx.repetir = (receptor) => async () => {
+    escena.querySelector('.sorteo-banner')?.remove();
+    await animarSorteo(ctx, receptor);
+  };
+  const pedirResultado = async () => {                         // null si falla la llamada o llega una respuesta vacía
+    try {
+      const res = await api.miAmigoSecreto();
+      return res && res.ok && res.receiver ? res : (res || { ok: false, error: 'server' });
+    } catch { return { ok: false, error: 'server' }; }
+  };
   boton.addEventListener('click', async () => {
     boton.disabled = true;
-    estado.textContent = '';
-    const res = await api.miAmigoSecreto();
-    if (!res.ok) {
-      toast(mensaje(res.error), 'err');
-      boton.disabled = false;
-      return;
-    }
-    panel.classList.add('revelando');                         // oculta texto y botón: la escena queda centrada
-    const termino = await mostrarRuleta(area, estado, res.receiver);
-    if (!termino) return;
-    boton.textContent = 'Ver la ruleta otra vez';
-    boton.classList.remove('btn-revelar', 'big');
-    boton.classList.add('btn-ghost');
-    boton.disabled = false;
-    area.querySelector('.resultado-carta')?.append(boton);   // al final: primero la lista, luego repetir
+    const res = await pedirResultado();
+    if (!ctx.vivo()) return;
+    if (!res.ok) { toast(mensaje(res.error), 'err'); boton.disabled = false; return; }
+    await animarSorteo(ctx, res.receiver);
   });
+  fijarVista(escena);
 
-  panel.append(
-    bienvenida('sorteo', 'Aquí se decide tu destino',
-      'Cuando llegue la hora, toca el botón y deja que la ruleta haga lo suyo. Es secreto: nadie más ve a quién te salió.') || '',   // ya cerrada: null no debe salir como texto
-    h('h1', { class: 'intro-sorteo' }, 'Tu amigo secreto'),
-    h('p', { class: 'muted intro-sorteo' }, 'Es secreto: solo tú ves quién te salió. Puedes volver a verlo cuando quieras.'),
-    boton, estado, area);
-  fijarVista(panel);
+  if (yaRevelo()) {                                           // 5. Visitas posteriores: el resultado ya resuelto, sin animación
+    escena.classList.add('en-animacion');
+    pedirResultado().then(async (res) => {
+      if (!ctx.vivo()) return;
+      if (!res.ok) {                                           // falla o respuesta vacía: aviso y la pantalla sigue usable
+        toast(mensaje(res.error), 'err');
+        escena.classList.remove('en-animacion');
+        return;                                                // el botón "Mira quién te salió" vuelve a pedirlo
+      }
+      await mostrarRevelacion(ctx, res.receiver, { animar: false });
+    });
+  }
 }
 
-async function mostrarRuleta(area, estado, receptor) {
-  clear(area);
+// Carrusel de cartas + revelación. Devuelve false si el usuario cambió de página a mitad.
+async function animarSorteo(ctx, receptor) {
+  const { escena, area, estado, vivo } = ctx;
+  if (!vivo()) return false;
+  if (reducidoActivo()) return mostrarRevelacion(ctx, receptor, { animar: false });   // 6. Sin animación: directo a la revelación
   const otros = state.profiles.filter((p) => p.is_participant && p.id !== state.me.id);
   if (!otros.some((p) => p.id === receptor.id)) otros.push(receptor);       // por seguridad
-  const items = otros.map((p) => {
-    const ilustrada = !p.avatar_path && usaCartaIlustrada(perfilCompleto(p));   // sin foto ni color propio: miniatura de su carta
-    return {
-      id: p.id, nombre: p.display_name, color: colorEfectivo(perfilCompleto(p), !!p.avatar_path),
-      foto: p.avatar_path ? api.avatarUrl(p.avatar_path) : (ilustrada ? urlCarta(p.tema, true) : null),
-      pos: ilustrada ? POSICION_CARTA[p.tema] : null,
-    };
+  const items = otros.map((p) => ({
+    perfil: perfilCompleto(p), fotoUrl: p.avatar_path ? api.avatarUrl(p.avatar_path) : null,
+  }));
+  const indice = otros.findIndex((p) => p.id === receptor.id);
+
+  escena.classList.add('en-animacion');
+  clear(area);
+  const envoltura = h('div', { class: 'carrusel-wrap' });
+  area.append(envoltura);
+  estado.textContent = 'Barajando las cartas…';
+  envoltura.scrollIntoView({ block: 'center', behavior: 'auto' });
+  await esperarImagenes(items.filter((it) => !it.fotoUrl && usaCartaIlustrada(it.perfil)).map((it) => urlCarta(it.perfil.tema, true)));
+  if (!vivo()) return false;                                  // se cambió de vista mientras cargaban las imágenes
+
+  const carrera = correrCarrusel({
+    contenedor: envoltura, items, indice,
+    crearElemento: (it) => crearCarta(it.perfil, { fotoUrl: it.fotoUrl, tam: 'md', miniatura: true }),
+    alCruzar: () => { if (vivo()) sonido.tic(); },
   });
-  const indice = items.findIndex((it) => it.id === receptor.id);
+  state.cleanups.push(carrera.cancelar);                      // el siguiente render lo cancela y su promesa vale false
+  const termino = await carrera.promesa;                      // ≤ 5 s; aterriza exactamente en la carta del amigo secreto
+  if (!termino || !vivo()) return false;                      // el usuario cambió de página
+  await dormir(700);                                          // la carta elegida queda bajo el foco
+  if (!vivo()) return false;
+  return mostrarRevelacion(ctx, receptor, { animar: true });
+}
 
-  const canvas = h('canvas', {
-    class: 'ruleta-canvas', width: 720, height: 720, role: 'img',
-    'aria-label': `Ruleta con ${items.length} participantes`,
-  });
-  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const centrar = (el) => el.scrollIntoView({ block: 'center', behavior: reducido ? 'auto' : 'smooth' });
-  area.append(h('div', { class: 'ruleta-wrap' }, canvas));
-  estado.textContent = 'Girando la ruleta…';
-  centrar(area);
-
-  const imagenes = await cargarImagenes(items);
-  dibujarRuleta(canvas, items, 0, imagenes);
-  const giro = girarRuleta({ canvas, items, indice, imagenes, reducido, alCambiarSegmento: () => sonido.tic() });
-  state.cleanups.push(giro.cancelar);
-
-  const termino = await giro.promesa;
-  if (!termino) return false;                                // el usuario cambió de página
-
-  cargarFuente(receptor.tema);
-  await dormir(150);                                         // deja cargar la fuente de la temática
+async function mostrarRevelacion(ctx, receptor, { animar }) {
+  const { escena, area, estado, vivo } = ctx;
+  if (!vivo()) return false;
+  escena.classList.add('en-animacion');
+  escena.querySelector('.sorteo-banner')?.remove();
+  escena.append(crearFondoTema(receptor.tema));               // la pintura de su temática, a pantalla completa y oscurecida
   const volteable = crearCartaVolteable(perfilCompleto(receptor), {
     fotoUrl: receptor.avatar_path ? api.avatarUrl(receptor.avatar_path) : null,
     deseos: contarDeseos(receptor.id),
   });
+  const enlace = h('a', { class: 'btn big' }, 'Ver su lista de deseos');
+  enlace.setAttribute('href', `#/amigo/${receptor.id}`);       // h() solo deja pasar https:// en href; este enlace es interno
+  const otra = h('button', { type: 'button', class: 'btn btn-ghost', onclick: ctx.repetir(receptor) }, 'Ver la animación otra vez');
+  const bloque = h('section', { class: 'revelacion' },
+    h('p', { class: 'sobretitulo' }, 'Tu amigo secreto es'),
+    volteable.el,
+    h('h2', { class: 'nombre-revelado' }, receptor.display_name),
+    h('div', { class: 'acciones' }, enlace, otra));
   clear(area);
-  area.append(h('section', { class: 'resultado-carta' },
-    h('p', { class: 'muted' }, 'Tu amigo secreto es'),
-    volteable.el));
-  centrar(volteable.el);                                     // la carta completa a la vista ANTES del volteo
-  await dormir(reducido ? 100 : 600);
+  area.append(bloque);
+  // La marca de "ya lo vio" solo se guarda cuando la revelación se muestra de verdad.
+  const mostrar = () => {
+    bloque.classList.add('mostrada');
+    estado.textContent = `Tu amigo secreto es ${receptor.display_name}.`;
+    marcarRevelo();
+  };
+
+  if (!animar || reducidoActivo()) {                          // revelación ya resuelta: sin volteo, sin confeti
+    volteable.el.classList.add('sin-anim', 'volteada');
+    state.cleanups.push(activarEfecto(volteable.carta));
+    mostrar();
+    return true;
+  }
+  bloque.scrollIntoView({ block: 'center', behavior: 'auto' });
+  await dormir(700);
+  if (!vivo()) return false;
   sonido.voltear();
-  await volteable.voltear();                                 // volteo 3D (~0,8 s)
+  await volteable.voltear();                                  // volteo 3D (~0,8 s)
+  if (!vivo()) return false;
   state.cleanups.push(activarEfecto(volteable.carta));
-
+  mostrar();
   const estilo = getComputedStyle(volteable.carta);
-  const colores = [estilo.getPropertyValue('--accent').trim(), estilo.getPropertyValue('--accent-2').trim(),
-    estilo.getPropertyValue('--carta-marco-2').trim(), colorEfectivo(perfilCompleto(receptor), !!receptor.avatar_path), '#ffffff'].filter(Boolean);
+  const colores = ['#d9b26a', '#e8c98d', '#f4e2b8', estilo.getPropertyValue('--acento').trim(),
+    estilo.getPropertyValue('--acento-2').trim()].filter(Boolean);
   sonido.pop();
-  state.cleanups.push(lanzarConfeti({ colores }).cancelar);  // ~2 s, se limpia solo
-
-  const enlace = h('a', { class: 'btn big', href: `#/amigo/${receptor.id}` }, 'Ver su lista de deseos');
-  area.querySelector('.resultado-carta').append(enlace);
-  estado.textContent = `Tu amigo secreto es ${receptor.display_name}.`;
+  state.cleanups.push(lanzarConfeti({ colores, cantidad: 130 }).cancelar);   // confeti fino, ~2 s, se limpia solo
   enlace.focus({ preventScroll: true });
   return true;
 }
@@ -934,7 +1013,6 @@ async function viewAdmin() {
 
   // --- Participantes ---
   const miembros = state.profiles.map((p) => {
-    cargarFuente(p.tema);
     const clave = h('input', { type: 'password', autocomplete: 'new-password', maxlength: 72, 'aria-label': `Nueva contraseña temporal para ${p.display_name}` });
     const check = h('input', { type: 'checkbox', checked: p.is_participant, id: `part-${p.id}` });
     check.checked = p.is_participant;
@@ -1035,7 +1113,7 @@ async function render() {
     if (!state.me) {
       fijarVista(h('section', { class: 'panel narrow stack' },
         h('h1', {}, 'Sin acceso'),
-        h('p', {}, 'Tu usuario no pertenece a Amigos.'),
+        h('p', {}, 'Tu usuario no pertenece a Loh\' the rial.'),
         h('button', { type: 'button', class: 'btn', onclick: cerrarSesion }, 'Salir')));
       return;
     }

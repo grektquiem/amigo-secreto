@@ -20,18 +20,20 @@ const prefiereReducido = () =>
 
 /**
  * Arma una carta. `perfil`: { display_name, avatar_color, tema }.
- * opciones: fotoUrl, deseos (número o null), propio, href (la hace un enlace), tam ('sm'|'md'|'lg').
+ * opciones: fotoUrl, deseos (número o null), propio, href (la hace un enlace), tam ('sm'|'md'|'lg'),
+ * miniatura (usa la ilustración pequeña: para tiras con muchas cartas).
+ * Qué muestra el arte, por prioridad: foto > ilustración de la temática > color propio con inicial > color de la temática.
  */
-export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = false, href = null, tam = 'md' } = {}) {
+export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = false, href = null, tam = 'md', miniatura = false } = {}) {
   const color = colorValido(perfil.avatar_color) ? perfil.avatar_color : COLOR_DEFECTO;
 
-  const porTema = usaArteTema(perfil, !!fotoUrl);             // sin color propio: colores y patrón de su temática
+  const ilustrada = usaCartaIlustrada(perfil, !!fotoUrl);      // sin foto y con temática ilustrada: su ilustración
+  const porTema = ilustrada || usaArteTema(perfil, !!fotoUrl); // sin ilustración ni color propio: colores de su temática
   const arte = h('div', { class: porTema ? 'carta-arte carta-arte-tema' : 'carta-arte' });
   if (!porTema) {
     arte.style.setProperty('--av', color);
     arte.style.setProperty('--av-ink', tintaSobre(color));
   }
-  const ilustrada = usaCartaIlustrada(perfil, !!fotoUrl);      // sin foto ni color propio: la ilustración de su temática
   const letra = () => h('span', { class: 'carta-inicial', 'aria-hidden': 'true' }, inicial(perfil.display_name));
   if (fotoUrl) arte.append(h('img', { src: fotoUrl, alt: '', decoding: 'async', draggable: 'false' }));
   else if (ilustrada) {
@@ -44,7 +46,7 @@ export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = fal
       arte.classList.remove('carta-arte-ilustrada');
       arte.append(letra());
     }, { once: true });
-    img.src = urlCarta(perfil.tema);
+    img.src = urlCarta(perfil.tema, miniatura);
     arte.append(img);
     if (img.complete && img.naturalWidth > 0) img.classList.add('lista');   // ya estaba en caché
   } else arte.append(letra());
@@ -73,9 +75,9 @@ export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = fal
   }, interior);
 }
 
-/** Precarga en segundo plano las ilustraciones de las cartas de estos perfiles (las que van sin foto ni color propio). */
-export function precargarCartas(perfiles) {
-  const urls = [...new Set(perfiles.filter((p) => usaCartaIlustrada(p)).map((p) => urlCarta(p.tema)))];
+/** Precarga en segundo plano las ilustraciones de las cartas de estos perfiles (los que van sin foto). */
+export function precargarCartas(perfiles, { miniatura = false } = {}) {
+  const urls = [...new Set(perfiles.filter((p) => usaCartaIlustrada(p)).map((p) => urlCarta(p.tema, miniatura)))];
   const lanzar = () => urls.forEach((u) => { const im = new Image(); im.decoding = 'async'; im.src = u; });
   if (typeof requestIdleCallback === 'function') requestIdleCallback(lanzar, { timeout: 1500 });
   else setTimeout(lanzar, 300);
@@ -184,7 +186,7 @@ export function activarEfecto(carta, { reducido = prefiereReducido() } = {}) {
   };
 }
 
-/** Dorso común: patrón geométrico, "Amigos" y un signo de interrogación. */
+/** Dorso común: oscuro, con un fino motivo dorado, "Loh' the rial" y un signo de interrogación. */
 export function crearDorso({ tam = 'md' } = {}) {
   return h('div', { class: `carta carta-dorso carta-${tam}`, role: 'img', 'aria-label': 'Carta boca abajo' },
     h('div', { class: 'carta-in' },
@@ -193,7 +195,7 @@ export function crearDorso({ tam = 'md' } = {}) {
           h('div', { class: 'dorso-patron' }),
           h('div', { class: 'dorso-emblema' },
             h('span', { class: 'dorso-signo', 'aria-hidden': 'true' }, '?'),
-            h('span', { class: 'dorso-marca' }, 'Amigos'))))));
+            h('span', { class: 'dorso-marca' }, 'Loh\' the rial'))))));
 }
 
 /**

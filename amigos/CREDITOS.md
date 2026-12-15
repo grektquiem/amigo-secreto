@@ -6,8 +6,8 @@ Ver «Banners de temáticas» más abajo. Anota aquí la fuente y el permiso de 
 
 ## Tipografías (Google Fonts, licencia SIL Open Font License 1.1)
 
-- Nunito, texto de la interfaz.
-- Caveat Brush, títulos y rótulos tipo plumón.
+- Cormorant Garamond, títulos, números grandes y nombres de las cartas.
+- Inter, texto de la interfaz.
 
 ## Banners de temáticas
 
@@ -22,7 +22,7 @@ Ilustraciones pintadas (estilo cinematográfico, 16:9) generadas por el usuario 
 
 ## Ilustraciones de cartas
 
-Ilustraciones verticales (pintura cinematográfica, 3:4) generadas por el usuario con Gemini (Google) para este proyecto. Las versiones publicadas están en `img/cartas/` (WebP optimizado: `<tema>.webp` de 600 x 800 y `<tema>-mini.webp` de 240 x 320 para la ruleta); los originales (`.jpeg`) no se suben al repositorio.
+Ilustraciones verticales (pintura cinematográfica, 3:4) generadas por el usuario con Gemini (Google) para este proyecto. Las versiones publicadas están en `img/cartas/` (WebP optimizado: `<tema>.webp` de 600 x 800 y `<tema>-mini.webp` de 240 x 320 para el carrusel del sorteo); los originales (`.jpeg`) no se suben al repositorio.
 
 - `img/cartas/percy-jackson.webp`: pino con el vellocino dorado sobre el campamento y el mar.
 - `img/cartas/friends.webp`: sofá Chesterfield naranja, pared de ladrillo y ventana de Nueva York.
