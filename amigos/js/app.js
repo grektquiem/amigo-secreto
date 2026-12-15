@@ -438,7 +438,7 @@ function formClave({ forzado, onDone }) {
 // Vistas: login y primer ingreso
 // ---------------------------------------------------------------------------
 function viewLogin() {
-  const volverPortada = h('a', { class: 'volver-portada' }, '← Volver a rodruu');
+  const volverPortada = h('a', { class: 'volver-portada' }, '← Volver a druu');
   volverPortada.setAttribute('href', '../');   // h() solo deja pasar https:// en href; este enlace es interno
   const usuario = h('input', { type: 'text', id: 'usuario', autocomplete: 'username', required: true, maxlength: 30, autocapitalize: 'none', spellcheck: 'false' });
   const clave = h('input', { type: 'password', id: 'clave', autocomplete: 'current-password', required: true, maxlength: 72 });

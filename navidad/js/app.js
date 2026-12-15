@@ -188,7 +188,7 @@ function setTitle(text) {
 // Login
 // ---------------------------------------------------------------------
 function renderLogin() {
-  const volverPortada = h('a', { class: 'volver-portada muted small' }, '← Volver a rodruu');
+  const volverPortada = h('a', { class: 'volver-portada muted small' }, '← Volver a druu');
   volverPortada.setAttribute('href', '../');   // h() solo deja pasar https:// en href; este enlace es interno
   setTitle('Ingresar');
   clear(app);

@@ -4,7 +4,7 @@ App web del amigo secreto familiar: cada persona arma su lista de hasta 3 deseos
 
 - **Front:** HTML + CSS + JS vanilla, en GitHub Pages.
 - **Back:** Supabase (Postgres + Auth + 1 Edge Function).
-- **URL final:** `https://grektquiem.github.io/amigo-secreto/` (portada «rodruu» para elegir entre las dos apps)
+- **URL final:** `https://grektquiem.github.io/amigo-secreto/` (portada «druu» para elegir entre las dos apps)
   - Buzón de Navidad: `https://grektquiem.github.io/amigo-secreto/navidad/`
   - Amigos: `https://grektquiem.github.io/amigo-secreto/amigos/`
 
@@ -12,7 +12,7 @@ App web del amigo secreto familiar: cada persona arma su lista de hasta 3 deseos
 
 | Ruta | Qué es |
 |---|---|
-| `index.html`, `portada/` | Portada «rodruu» (sin login): enlaces a las dos apps |
+| `index.html`, `portada/` | Portada «druu» (sin login): enlaces a las dos apps |
 | `navidad/` | Buzón de Navidad (`index.html`, `css/styles.css`, `js/app.js`, `api.js`, `snow.js`, `iconos.js`) |
 | `amigos/` | App Amigos (ver `amigos/LEEME.md`) |
 | `js/config.js`, `js/ui.js` | Compartidos por las dos apps (Navidad los importa como `../../js/…`, Amigos como `../../js/…`) |
@@ -80,7 +80,7 @@ Los módulos JS necesitan un servidor (no sirve abrir el archivo con doble clic)
 
 ### 8. Publicar en GitHub Pages
 ```bash
-git init && git add . && git commit -m "Sitio rodruu"
+git init && git add . && git commit -m "Sitio druu"
 git branch -M main
 git remote add origin https://github.com/grektquiem/amigo-secreto.git
 git push -u origin main

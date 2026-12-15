@@ -3,3 +3,6 @@ supabase/.temp/
 
 # Banners originales generados con Gemini (se publican solo las versiones .webp optimizadas)
 amigos/img/temas/* banner.jpeg
+
+# Fondos originales de la portada (se publican solo las versiones .webp optimizadas)
+portada/img/*.jpeg

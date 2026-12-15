@@ -1,7 +1,7 @@
 # Amigos · amigo secreto entre amigos
 
 App aparte dentro del mismo repositorio y del mismo proyecto de Supabase que el Buzón de Navidad.
-Se sirve en `https://grektquiem.github.io/amigo-secreto/amigos/`. La raíz del sitio es la portada «rodruu» y Navidad vive en `navidad/`; Amigos solo comparte con la raíz `js/config.js` y `js/ui.js`.
+Se sirve en `https://grektquiem.github.io/amigo-secreto/amigos/`. La raíz del sitio es la portada «druu» y Navidad vive en `navidad/`; Amigos solo comparte con la raíz `js/config.js` y `js/ui.js`.
 
 ## Qué incluye
 
