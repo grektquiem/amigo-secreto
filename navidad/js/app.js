@@ -348,23 +348,57 @@ function renderLogin() {
 function eventBanner() {
   const eventAt = new Date(state.settings.event_at).getTime();
   const countdown = h('div', { class: 'countdown', role: 'timer' });
-  const unit = (n, singular, plural) => h('div', { class: 'unit' }, h('strong', {}, String(n)), h('span', {}, n === 1 ? singular : plural));
   const sep = () => h('span', { class: 'sep', 'aria-hidden': 'true' }, ':');
+  // Las unidades se crean una sola vez; cada segundo solo cambia el texto que varía
+  const mkUnit = (cls) => {
+    const num = h('strong', {}, '');
+    const label = h('span', {}, '');
+    return { num, label, el: h('div', { class: `unit ${cls}` }, num, label) };
+  };
+  const u = { d: mkUnit('u-d'), h: mkUnit('u-h'), m: mkUnit('u-m'), s: mkUnit('u-s') };
+  u.s.el.setAttribute('aria-hidden', 'true'); // los segundos no se anuncian
+  const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fin = h('strong', { class: 'fin' }, '');
+  let modo = null; // 'cuenta' | 'hoy' | 'fin'
+  let etiqueta = '';
 
   addTimer(() => {
     const diff = eventAt - Date.now();
-    clear(countdown);
     if (diff <= 0) {
-      countdown.append(h('strong', { class: 'fin' }, diff > -86400000 ? '¡Hoy es el intercambio!' : '¡Feliz Navidad!'));
-      countdown.removeAttribute('aria-label');
+      const nuevo = diff > -86400000 ? 'hoy' : 'fin';
+      if (modo !== nuevo) {
+        modo = nuevo;
+        etiqueta = '';
+        clear(countdown);
+        setText(fin, nuevo === 'hoy' ? '¡Hoy es el intercambio!' : '¡Feliz Navidad!');
+        countdown.classList.remove('en-cuenta');
+        countdown.append(fin);
+        countdown.removeAttribute('aria-label');
+      }
       return;
+    }
+    if (modo !== 'cuenta') {
+      modo = 'cuenta';
+      clear(countdown);
+      countdown.classList.add('en-cuenta');
+      countdown.append(u.d.el, sep(), u.h.el, sep(), u.m.el, sep(), u.s.el);
     }
     const days = Math.floor(diff / 86400000);
     const hours = Math.floor((diff % 86400000) / 3600000);
     const mins = Math.floor((diff % 3600000) / 60000);
-    countdown.setAttribute('aria-label', `Faltan ${days} ${days === 1 ? 'día' : 'días'}, ${hours} h y ${mins} min`);
-    countdown.append(unit(days, 'día', 'días'), sep(), unit(hours, 'hora', 'horas'), sep(), unit(mins, 'minuto', 'minutos'));
-  }, 30000);
+    const secs = Math.floor((diff % 60000) / 1000);
+    setText(u.d.num, String(days));
+    setText(u.d.label, days === 1 ? 'día' : 'días');
+    setText(u.h.num, pad2(hours));
+    setText(u.h.label, hours === 1 ? 'hora' : 'horas');
+    setText(u.m.num, pad2(mins));
+    setText(u.m.label, 'min');
+    setText(u.s.num, pad2(secs));
+    setText(u.s.label, 'seg');
+    const aria = `Faltan ${days} ${days === 1 ? 'día' : 'días'}, ${hours} h y ${mins} min`;
+    if (aria !== etiqueta) { etiqueta = aria; countdown.setAttribute('aria-label', aria); }
+  }, 1000);
 
   const dateText = capitalize(fmtDate(eventAt, { weekday: 'long', day: 'numeric', month: 'long' }));
 

@@ -355,14 +355,21 @@ body.en-login::after {
   -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
 .event-rotulo { margin: 0; font-size: .78rem; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--oro); }
-.countdown { display: flex; justify-content: center; align-items: flex-start; gap: clamp(4px, 1.6vw, 18px); margin: 6px 0 0; min-height: 4.2rem; }
-.countdown .unit { text-align: center; min-width: 0; padding: 0 2px; }
+.countdown { display: flex; justify-content: center; align-items: flex-start; margin: 6px 0 0; min-height: 4.2rem; }
+/* Cuatro columnas del mismo ancho; los ":" van sobre las fronteras 25 / 50 / 75 %, a igual distancia de los centros vecinos */
+.countdown.en-cuenta { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: relative; max-width: 28rem; margin-inline: auto; }
+.countdown .unit { text-align: center; min-width: 0; padding: 0; }
 .countdown .unit strong {
-  display: block; font-family: var(--font-titulo); font-weight: 600; font-size: clamp(2.6rem, 12vw, 5rem); line-height: 1;
-  font-variant-numeric: lining-nums tabular-nums; color: var(--hueso); min-width: 1.1em;
+  display: block; font-family: var(--font-titulo); font-weight: 600; font-size: clamp(2.6rem, 14vw, 4.6rem); line-height: 1;
+  font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; color: var(--hueso);
 }
-.countdown .unit span { display: block; margin-top: 4px; font-size: .7rem; font-weight: 600; color: var(--hueso-2); text-transform: uppercase; letter-spacing: .16em; }
-.countdown .sep { font-family: var(--font-titulo); font-size: clamp(1.8rem, 8vw, 3.2rem); line-height: 1.2; color: var(--oro); opacity: .75; }
+.countdown .unit span { display: block; margin-top: 4px; font-size: .7rem; font-weight: 600; color: var(--hueso-2); text-transform: uppercase; letter-spacing: .16em; padding-left: .16em; /* compensa el espaciado final para centrar */ }
+.countdown .u-s strong { color: var(--hueso-2); } /* segundos algo más tenues; contraste sobre el fondo oscuro muy superior a 3:1 */
+.countdown .u-s span { opacity: .8; }
+.countdown .sep { position: absolute; top: 0; transform: translateX(-50%); font-family: var(--font-titulo); font-size: clamp(1.8rem, 8vw, 3rem); line-height: 1.25; color: var(--oro); opacity: .75; }
+.countdown .sep:nth-of-type(1) { left: 25%; }
+.countdown .sep:nth-of-type(2) { left: 50%; }
+.countdown .sep:nth-of-type(3) { left: 75%; }
 .countdown .fin { font-family: var(--font-titulo); font-weight: 600; font-size: clamp(2rem, 9vw, 3.4rem); line-height: 1.1; color: var(--oro-claro); }
 .event-datos { display: grid; gap: 10px; grid-template-columns: 1fr; padding-top: 16px; border-top: 1px solid var(--borde); }
 .event-item small { display: block; font-size: .72rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--hueso-2); }
