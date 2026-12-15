@@ -1,0 +1,58 @@
+/* =====================================================================
+   Buzón de Navidad · motivos
+   Cada participante tiene un motivo (ver js/motivos.js). El motivo solo aporta un ACENTO: marco y línea fina de la carta,
+   placa del nombre, color de respaldo del arte (sin imagen) y el encuadre de su pintura. Se aplica con [data-motivo] sobre la
+   carta y sobre el banner. Las variables de encuadre (--bx, --by, --byd, --pos-arte) se definen en el propio elemento que lleva
+   data-motivo y se heredan: NO escribas reglas del tipo [data-motivo="x"] .algo (esa fue la causa del error de encuadre).
+     --acento / --acento-2     marco y línea fina
+     --carta-placa             placa oscura del nombre (el texto de la placa es siempre --carta-placa-ink)
+     --arte-base / --arte-tinta  color de respaldo del arte y de su inicial (contraste >= 4.5:1)
+     --bx --by                 posición de la pintura del banner en móvil (object-position x y; casi no se recorta: 10% a lo ancho)
+     --byd                     posición vertical del banner en escritorio: allí solo se ve ~61% del alto de la pintura, así que
+                               cada motivo elige la ventana que deja lo esencial (ver comentario de cada uno)
+     --pos-arte                posición de la pintura dentro de la carta (3:4 recortada ~7% arriba y abajo)
+     --escala-arte --origen-arte  acercamiento opcional de la pintura de la carta (solo el tren, que queda pequeño)
+   ===================================================================== */
+:where(.banner-tema, .carta) { --bx: 70%; --by: 50%; --byd: 50%; --pos-arte: 50% 55%; --escala-arte: 1; --origen-arte: 50% 50%; }
+
+[data-motivo="estrella"] {
+  --acento: #f3d27a; --acento-2: #fff0c2; --carta-placa: #2b2109; --arte-base: #5e4a12; --arte-tinta: #fff0c2;
+  --bx: 100%; --by: 35%; --byd: 31%; --pos-arte: 50% 50%;
+}
+[data-motivo="adviento"] {
+  --acento: #a58af0; --acento-2: #e2d6ff; --carta-placa: #1d1536; --arte-base: #4a3a96; --arte-tinta: #efe9ff;
+  --bx: 90%; --by: 50%; --byd: 62%; --pos-arte: 50% 50%;
+}
+[data-motivo="paloma"] {
+  --acento: #c8d0dc; --acento-2: #ffffff; --carta-placa: #1a2029; --arte-base: #cfd6e1; --arte-tinta: #1f2733;
+  --bx: 90%; --by: 50%; --byd: 45%; --pos-arte: 50% 50%;
+}
+[data-motivo="tren"] {
+  --acento: #f58a1f; --acento-2: #ffd2a1; --carta-placa: #2b1606; --arte-base: #8a3f08; --arte-tinta: #ffe6cc;
+  --bx: 100%; --by: 50%; --byd: 60%; --pos-arte: 50% 50%; --escala-arte: 1.3; --origen-arte: 42% 55%;
+}
+[data-motivo="bola-de-nieve"] {
+  --acento: #7fd0f5; --acento-2: #e0f6ff; --carta-placa: #0c2233; --arte-base: #1f5f86; --arte-tinta: #e6f7ff;
+  --bx: 100%; --by: 50%; --byd: 42%; --pos-arte: 50% 50%;
+}
+[data-motivo="reno"] {
+  --acento: #b05c38; --acento-2: #f0c6ac; --carta-placa: #241309; --arte-base: #6e3720; --arte-tinta: #fbe3d3;
+  --bx: 100%; --by: 30%; --byd: 18%; --pos-arte: 50% 50%;
+}
+[data-motivo="trineo"] {
+  --acento: #e5534b; --acento-2: #ffc8c2; --carta-placa: #2e0e11; --arte-base: #8e1f2a; --arte-tinta: #ffe5e2;
+  --bx: 95%; --by: 50%; --byd: 31%; --pos-arte: 50% 50%;
+}
+[data-motivo="arbol"] {
+  --acento: #52b574; --acento-2: #cdeed8; --carta-placa: #0e2418; --arte-base: #1f6a40; --arte-tinta: #e3f7ea;
+  --bx: 100%; --by: 30%; --byd: 18%; --pos-arte: 50% 50%;
+}
+[data-motivo="jengibre"] {
+  --acento: #f293b6; --acento-2: #ffd9e7; --carta-placa: #2e1220; --arte-base: #a24468; --arte-tinta: #fff0f5;
+  --bx: 100%; --by: 50%; --byd: 40%; --pos-arte: 50% 50%;
+}
+/* Motivo por defecto (administrador o usuario sin motivo asignado): sobrio */
+[data-motivo="sobrio"] {
+  --acento: #a9a091; --acento-2: #e6dccb; --carta-placa: #1a1a1f; --arte-base: #4b4a52; --arte-tinta: #f1ebe0;
+  --bx: 70%; --by: 50%; --byd: 50%; --pos-arte: 50% 50%;
+}
