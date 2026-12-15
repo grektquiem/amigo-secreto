@@ -1,2 +1,5 @@
 # Archivos internos de la CLI de Supabase (se crean con `supabase link`)
 supabase/.temp/
+
+# Banners originales generados con Gemini (se publican solo las versiones .webp optimizadas)
+amigos/img/temas/* banner.jpeg
