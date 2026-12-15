@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co https://cdn.jsdelivr.net; img-src 'self' data: https://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#0f1115">
+  <meta name="theme-color" content="#fbf6ea">
   <meta name="description" content="Amigo secreto entre amigos: listas de deseos y sorteo.">
   <title>Amigos · Amigo Secreto</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='4' width='44' height='56' rx='8' fill='%236c8cff'/%3E%3Ctext x='32' y='43' font-size='30' text-anchor='middle' font-family='sans-serif' font-weight='700' fill='white'%3E%3F%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Caveat+Brush&display=swap">
   <link rel="stylesheet" href="css/temas.css">
   <link rel="stylesheet" href="css/amigos.css">
   <script type="module" src="js/app.js"></script>
@@ -19,34 +19,51 @@
 <body>
   <a class="skip" href="#app">Saltar al contenido</a>
 
+  <!-- Filtro de "borde dibujado a mano": se usa solo en capas de borde estáticas (barato en móvil) -->
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="mano" x="-4%" y="-4%" width="108%" height="108%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" result="ruido"/>
+        <feDisplacementMap in="SourceGraphic" in2="ruido" scale="3" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
+
   <header class="topbar" id="topbar" hidden>
-    <a class="brand" href="#/">Amigos</a>
+    <a class="brand" href="#/" aria-label="Amigos, ir al inicio">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h16V20H4z"/><path d="M3 7.5h18v3H3z"/><path d="M12 7.5V20"/><path d="M12 7.5C9.5 7.5 8 4.5 9.8 4 11.3 3.7 12 5.6 12 7.5zM12 7.5c2.5 0 4-3 2.2-3.5C12.7 3.7 12 5.6 12 7.5z"/></svg>
+      <span>Amigos</span>
+    </a>
     <nav class="tabbar" aria-label="Principal">
       <a href="#/" data-route="">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 11.6 12 4l8.8 7.6"/><path d="M5.6 10.4V20h12.8v-9.6"/><path d="M10 20v-5.6h4V20"/></svg>
         <span>Inicio</span>
       </a>
       <a href="#/sorteo" data-route="sorteo" data-role="participant">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5h16V20H4z"/><path d="M3 7.5h18v3H3z"/><path d="M12 7.5V20"/><path d="M12 7.5C9.5 7.5 8 4.5 9.8 4 11.3 3.7 12 5.6 12 7.5zM12 7.5c2.5 0 4-3 2.2-3.5C12.7 3.7 12 5.6 12 7.5z"/></svg>
         <span>Sorteo</span>
       </a>
       <a href="#/mi-lista" data-route="mi-lista" data-role="participant">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.6h10.6L19 6v14.4H6z"/><path d="M9.2 9.4h6.6M9.2 13h6.6M9.2 16.6h3.6"/></svg>
         <span>Mi lista</span>
       </a>
       <a href="#/cuenta" data-route="cuenta">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.4 20.6c.6-4 3.8-6.2 7.6-6.2s7 2.2 7.6 6.2"/></svg>
         <span>Cuenta</span>
       </a>
       <a href="#/admin" data-route="admin" data-role="admin">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 19.4 6v6c0 4.3-3 7.3-7.4 8.8C7.6 19.3 4.6 16.3 4.6 12V6z"/><path d="m8.8 12.2 2.4 2.4 4-4.6"/></svg>
         <span>Admin</span>
       </a>
     </nav>
+    <button type="button" class="btn-sonido" id="sonido-btn" aria-pressed="true" aria-label="Sonido">
+      <svg class="s-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6h3.6L12 6v12l-4.4-3.6H4z"/><path d="M15.4 9.2a4 4 0 0 1 0 5.6M18.2 6.6a8 8 0 0 1 0 10.8"/></svg>
+      <svg class="s-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6h3.6L12 6v12l-4.4-3.6H4z"/><path d="m16 9.6 5 5M21 9.6l-5 5"/></svg>
+    </button>
     <button type="button" class="btn btn-ghost small" id="logout-btn">Salir</button>
   </header>
 
-  <main id="app" tabindex="-1">
+<main id="app" tabindex="-1">
     <p class="loading">Cargando…</p>
   </main>
 

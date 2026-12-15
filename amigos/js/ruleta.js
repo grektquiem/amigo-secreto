@@ -14,6 +14,7 @@ export const VUELTAS_REDUCIDAS = 1;
 export const DURACION_MAXIMA_MS = 5000;
 
 const DOS_PI = Math.PI * 2;
+const TINTA = '#2a2230';                    // trazo del estilo dibujado (solo dibujo)
 
 /** Frenado gradual: arranca rápido y desacelera hasta cero. */
 export const easeOutCubic = (t) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
@@ -88,10 +89,18 @@ export function dibujarRuleta(canvas, items, theta, imagenes = new Map()) {
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = TINTA;                 // trazo oscuro, como dibujado a lápiz
     ctx.stroke();
   }
+
+  // Aro exterior
+  ctx.beginPath();
+  ctx.arc(c, c, R + 3, 0, DOS_PI);
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = TINTA;
+  ctx.stroke();
 
   // Avatares (foto o inicial sobre el color)
   const rAv = Math.min(R * 0.2, n > 1 ? R * 0.62 * Math.sin(Math.min(seg, Math.PI) / 2) * 0.85 : R * 0.2);
@@ -116,13 +125,13 @@ export function dibujarRuleta(canvas, items, theta, imagenes = new Map()) {
 
     ctx.beginPath();
     ctx.arc(x, y, rAv, 0, DOS_PI);
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = TINTA;
     ctx.stroke();
 
     if (!img) {
       ctx.fillStyle = tintaSobre(color);
-      ctx.font = `700 ${Math.round(rAv * 1.1)}px system-ui, sans-serif`;
+      ctx.font = `800 ${Math.round(rAv * 1.1)}px Nunito, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(inicial(items[i].nombre), x, y + 2);
@@ -132,22 +141,24 @@ export function dibujarRuleta(canvas, items, theta, imagenes = new Map()) {
   // Centro
   ctx.beginPath();
   ctx.arc(c, c, R * 0.12, 0, DOS_PI);
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#fffdf6';
   ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = 'rgba(0,0,0,.35)';
+  ctx.lineWidth = 5;
+  ctx.strokeStyle = TINTA;
   ctx.stroke();
 
-  // Puntero fijo arriba
+  // Puntero fijo arriba: flecha dibujada a mano (solo estilo; la posición no cambia)
   ctx.beginPath();
-  ctx.moveTo(c - 22, 2);
-  ctx.lineTo(c + 22, 2);
-  ctx.lineTo(c, 56);
+  ctx.moveTo(c - 24, 4);
+  ctx.quadraticCurveTo(c - 4, 10, c - 2, 58);
+  ctx.quadraticCurveTo(c + 4, 12, c + 25, 3);
+  ctx.quadraticCurveTo(c, -2, c - 24, 4);
   ctx.closePath();
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = '#ffd23f';
   ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = '#111111';
+  ctx.lineWidth = 5;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = TINTA;
   ctx.stroke();
 }
 
@@ -155,7 +166,7 @@ export function dibujarRuleta(canvas, items, theta, imagenes = new Map()) {
  * Hace girar la ruleta hasta detenerse en `indice`.
  * Devuelve { promesa, cancelar }. La promesa se resuelve al detenerse.
  */
-export function girarRuleta({ canvas, items, indice, imagenes, reducido = false }) {
+export function girarRuleta({ canvas, items, indice, imagenes, reducido = false, alCambiarSegmento = null }) {
   const duracion = duracionEfectiva(reducido);
   const final = anguloFinal(items.length, indice, {
     vueltas: reducido ? VUELTAS_REDUCIDAS : VUELTAS,
@@ -163,6 +174,7 @@ export function girarRuleta({ canvas, items, indice, imagenes, reducido = false 
   });
   let cancelado = false;
   let rafId = 0;
+  let segmentoPrevio = -1;
 
   const promesa = new Promise((resolve) => {
     const inicio = performance.now();
@@ -171,6 +183,10 @@ export function girarRuleta({ canvas, items, indice, imagenes, reducido = false 
       const ms = ahora - inicio;
       const theta = ms >= duracion ? final : anguloEnTiempo(ms, final, duracion);
       dibujarRuleta(canvas, items, theta, imagenes);
+      if (alCambiarSegmento) {                               // aviso opcional (para el tic del sonido)
+        const seg = indiceBajoPuntero(theta, items.length);
+        if (seg !== segmentoPrevio) { if (segmentoPrevio !== -1) alCambiarSegmento(seg); segmentoPrevio = seg; }
+      }
       if (ms >= duracion) { resolve(true); return; }
       rafId = requestAnimationFrame(paso);
     };
