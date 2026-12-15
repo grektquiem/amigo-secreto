@@ -71,6 +71,16 @@ Se sirve en `https://grektquiem.github.io/buzon-navidad/amigos/`. No modifica ni
   nunca quién le salió a quién. Crear usuarios se hace con SQL (`02_usuarios_ejemplo.sql`).
   Cambiar participantes o `draw_at` con el sorteo hecho exige rehacerlo primero.
 
+## Diseño (estilo papel dibujado a mano)
+
+- Fondo de papel crema para toda la app. El tema de cada persona vive solo en su carta y en su banner; el botón principal usa el acento del tema de quien tiene la sesión.
+- Tipografías de Google Fonts: Nunito (texto) y Caveat Brush (títulos). Créditos en `CREDITOS.md`.
+- `js/dibujos.js`: logo, mascota (caja de regalo con cara), dibujos de las portadas y banners por tema, todo en SVG propio. También busca imágenes opcionales en `img/temas/`.
+- `js/sonido.js`: sonidos sintetizados con WebAudio (sin archivos). Se activan tras el primer toque o clic. El botón del parlante en la barra superior los silencia y la preferencia se guarda en el navegador.
+- `img/temas/`: banners opcionales por tema; instrucciones y nombres de archivo en `img/temas/LEEME.md`.
+- Las tarjetas de bienvenida (sorteo, Mi lista, La colección) se muestran una vez y se recuerdan en el navegador.
+- Con "reducir movimiento" activado en el dispositivo no hay arrastre con resorte, parpadeo animado ni confeti.
+
 ## Decisión sobre Storage
 
 El bucket `amigos-avatares` es **público de lectura con nombres aleatorios (uuid)**. Motivo: las fotos se

@@ -56,7 +56,8 @@ export function crearCarta(perfil, { fotoUrl = null, deseos = null, propio = fal
 }
 
 /**
- * Inclinación 3D (máx. INCLINACION_MAX°) y brillo que siguen al puntero (mouse o dedo).
+ * Inclinación 3D (máx. INCLINACION_MAX°) y brillo que siguen al puntero (mouse o dedo), y arrastre
+ * ligero con retorno de resorte (un toque sin mover sigue funcionando como clic).
  * Solo escucha eventos sobre la propia carta. Devuelve la función que limpia todo.
  * Con prefers-reduced-motion: sin inclinación, solo un brillo estático leve.
  */
@@ -69,6 +70,14 @@ export function activarEfecto(carta, { reducido = prefiereReducido() } = {}) {
   if (!interior) return () => {};
   let raf = 0;
   let ultimo = null;
+  let arrastre = null;                         // { id, x0, y0, movido } mientras el dedo/mouse está abajo
+  let suprimirClic = false;                    // tras un arrastre, el "clic" no debe abrir la lista
+  let temporizador = 0;
+
+  // Un arrastre es un movimiento de más de UMBRAL px; menos que eso es un toque normal.
+  const UMBRAL = 8;
+  const DESPLAZ_MAX = 38;
+  const suave = (d) => DESPLAZ_MAX * Math.tanh(d / DESPLAZ_MAX);   // se tensa como una liga
 
   const aplicar = () => {
     raf = 0;
@@ -81,35 +90,71 @@ export function activarEfecto(carta, { reducido = prefiereReducido() } = {}) {
     interior.style.setProperty('--rx', `${(-(py - 0.5) * 2 * INCLINACION_MAX).toFixed(2)}deg`);
     interior.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
     interior.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+    if (arrastre && arrastre.movido) {
+      interior.style.setProperty('--dx', `${suave(ultimo.x - arrastre.x0).toFixed(1)}px`);
+      interior.style.setProperty('--dy', `${suave(ultimo.y - arrastre.y0).toFixed(1)}px`);
+    }
     carta.classList.add('carta-activa');
   };
+  const programar = () => { if (!raf) raf = requestAnimationFrame(aplicar); };
   const mover = (ev) => {
     ultimo = { x: ev.clientX, y: ev.clientY };
-    if (!raf) raf = requestAnimationFrame(aplicar);
+    if (arrastre && ev.pointerId === arrastre.id && !arrastre.movido
+        && Math.hypot(ev.clientX - arrastre.x0, ev.clientY - arrastre.y0) > UMBRAL) {
+      arrastre.movido = true;
+      carta.classList.remove('carta-resorte');
+      carta.classList.add('carta-arrastrando');
+      try { carta.setPointerCapture(ev.pointerId); } catch { /* el puntero ya terminó */ }
+    }
+    programar();
+  };
+  const bajar = (ev) => {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    arrastre = { id: ev.pointerId, x0: ev.clientX, y0: ev.clientY, movido: false };
+    mover(ev);
   };
   const soltar = () => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
     ultimo = null;
+    if (arrastre && arrastre.movido) {
+      suprimirClic = true;                                // el toque que termina un arrastre no abre nada
+      clearTimeout(temporizador);
+      temporizador = setTimeout(() => { suprimirClic = false; }, 60);
+      try { carta.releasePointerCapture(arrastre.id); } catch { /* ya liberado */ }
+      carta.classList.remove('carta-arrastrando');
+      carta.classList.add('carta-resorte');               // vuelve a su lugar con resorte (CSS)
+      interior.style.setProperty('--dx', '0px');
+      interior.style.setProperty('--dy', '0px');
+      setTimeout(() => carta.classList.remove('carta-resorte'), 900);
+    }
+    arrastre = null;
     carta.classList.remove('carta-activa');
     interior.style.setProperty('--rx', '0deg');         // vuelve suave (transition en CSS)
     interior.style.setProperty('--ry', '0deg');
   };
+  const frenarClic = (ev) => {
+    if (suprimirClic) { ev.preventDefault(); ev.stopPropagation(); }
+  };
 
   carta.addEventListener('pointerenter', mover);
   carta.addEventListener('pointermove', mover);
-  carta.addEventListener('pointerdown', mover);
+  carta.addEventListener('pointerdown', bajar);
   carta.addEventListener('pointerleave', soltar);
   carta.addEventListener('pointercancel', soltar);
   carta.addEventListener('pointerup', soltar);
+  carta.addEventListener('click', frenarClic, true);
+  carta.addEventListener('dragstart', (ev) => ev.preventDefault());   // sin arrastre nativo del enlace
   return () => {
     soltar();
+    clearTimeout(temporizador);
     carta.removeEventListener('pointerenter', mover);
     carta.removeEventListener('pointermove', mover);
-    carta.removeEventListener('pointerdown', mover);
+    carta.removeEventListener('pointerdown', bajar);
     carta.removeEventListener('pointerleave', soltar);
     carta.removeEventListener('pointercancel', soltar);
     carta.removeEventListener('pointerup', soltar);
+    carta.removeEventListener('click', frenarClic, true);
   };
 }
 
