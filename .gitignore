@@ -25,3 +25,6 @@ navidad/img/cartas/*.png
 navidad/img/banners/*.jpg
 navidad/img/banners/*.jpeg
 navidad/img/banners/*.png
+
+# Logo original de druu (2048x2048); se publican solo los iconos portada/img/icono*
+portada/img/logo/
