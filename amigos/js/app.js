@@ -125,6 +125,30 @@ function bienvenida(id, titulo, texto) {
   return tarjeta;
 }
 
+// Mensaje de Navidad de rodruu: solo del 25-12-2026 al 31-12-2026 (hora de Chile), se cierra y se recuerda.
+const NAVIDAD_DESDE = Date.parse('2026-12-25T00:00:00-03:00');   // inclusive
+const NAVIDAD_HASTA = Date.parse('2027-01-01T00:00:00-03:00');   // exclusive
+const NAVIDAD_CLAVE = 'amigos-navidad-2026';
+
+function mensajeNavidad() {
+  const t = ahora();
+  if (!(t >= NAVIDAD_DESDE && t < NAVIDAD_HASTA)) return null;
+  try { if (localStorage.getItem(NAVIDAD_CLAVE) === '1') return null; } catch { /* sin storage: se muestra */ }
+  const tarjeta = h('section', { class: 'navidad-mensaje', role: 'note', 'aria-label': 'Mensaje de Navidad' },
+    h('h2', {}, '¡Feliz Navidad!'),
+    h('span', { class: 'navidad-adorno', 'aria-hidden': 'true' }, h('span', { class: 'navidad-rombo' })),
+    h('p', { class: 'navidad-texto' }, 'Feliz navidad chiquillos, los quiero caleta, espero que pasen una muy linda navidad con sus seres queridos'),
+    h('p', { class: 'navidad-firma' }, '— rodruu'),
+    h('button', {
+      type: 'button', class: 'btn small',
+      onclick: () => {
+        try { localStorage.setItem(NAVIDAD_CLAVE, '1'); } catch { /* no se pudo recordar */ }
+        tarjeta.remove();
+      },
+    }, 'Gracias'));
+  return tarjeta;
+}
+
 // Portada de una persona: banner de su temática, su carta montada sobre el borde y sus datos.
 function portadaPerfil(p, { titulo, propio = false, datos = [] }) {
   return h('div', { class: 'perfil-portada' },
@@ -585,6 +609,7 @@ function viewInicio() {
   });
 
   fijarVista(
+    mensajeNavidad(),
     h('div', { class: 'saludo' }, h('h1', {}, `Hola, ${yo.display_name}`), h('p', {}, 'Esto es lo que hay hoy en el grupo.')),
     h('div', { class: 'portada' }, tarjetaSorteo, tarjetaLista, tarjetaColeccion),
     seccionColeccion,
