@@ -4,7 +4,7 @@ import {
   h, clear, normalizeUrl, domainOf, fmtCLP, fmtDate, capitalize, mmss, cookie, toast, errorText,
 } from '../../js/ui.js';
 import { initSnow } from './snow.js';
-import { APP_NAME } from '../../js/config.js';
+import { APP_NAME, TIME_ZONE } from '../../js/config.js';
 import { ICONS } from './iconos.js';
 import { motivoDe, motivoPorId, urlBanner, urlFondo } from './motivos.js';
 import { crearCarta, activarEfecto, precargarCartas } from './carta.js';
@@ -156,6 +156,9 @@ async function render() {
     }
     case 'cuenta':
       renderAccount();
+      break;
+    case 'entrega':
+      renderEntrega();
       break;
     case 'admin':
       if (state.me.is_admin) renderAdmin();
@@ -424,6 +427,21 @@ function estadoLista() {
     : h('span', { class: 'estado' }, `Abierta hasta el ${lastEditableDay()}`);
 }
 
+/** Fecha (AAAA-MM-DD) de un instante en la zona del evento (America/Santiago), sin depender de la zona del aparato. */
+function diaEnZona(ms) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+}
+
+/** El Modo entrega aparece desde las 00:00 (hora de Chile) del día del evento. */
+function entregaDisponible() {
+  return diaEnZona(Date.now()) >= diaEnZona(new Date(state.settings.event_at).getTime());
+}
+
+function botonEntrega() {
+  if (!entregaDisponible()) return null;
+  return h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/entrega' }, 'Modo entrega'));
+}
+
 function renderHome() {
   setTitle('Familia');
   clear(app);
@@ -455,6 +473,7 @@ function renderHome() {
       h('span', { class: 'muted small' }, `${done} de ${people.length} listas completas`),
     ),
     h('ul', { class: 'coleccion' }, cards),
+    botonEntrega(),
   );
 }
 
@@ -896,6 +915,32 @@ function renderAdmin() {
     h('div', { class: 'panel admin-list' }, rows),
     h('p', { class: 'muted small center' }, 'Fechas y monto se cambian en Supabase › tabla settings.'),
   );
+}
+
+// entrega.js se carga solo al abrir la ruta: si falla, el resto del Buzón sigue funcionando.
+async function renderEntrega() {
+  setTitle('Modo entrega');
+  clear(app);
+  let modulo;
+  try {
+    modulo = await import('./entrega.js');
+  } catch (err) {
+    console.error(err);
+    if (parseRoute().name !== 'entrega') return;
+    clear(app);
+    put(h('div', { class: 'panel', role: 'alert' },
+      h('p', {}, 'No se pudo abrir el Modo entrega.'),
+      h('a', { class: 'btn', href: '#/' }, 'Volver a Familia')));
+    return;
+  }
+  if (parseRoute().name !== 'entrega' || !state.session || !state.loaded) return;   // se cambió de vista mientras cargaba
+  clear(app);
+  modulo.montarEntrega({
+    contenedor: app,
+    personas: participants(),
+    anio: Number(diaEnZona(new Date(state.settings.event_at).getTime()).slice(0, 4)),
+    salir: () => go('#/'),
+  });
 }
 
 function renderNotFound() {
