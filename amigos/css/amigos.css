@@ -416,6 +416,24 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
 .bienvenida p { margin: 0; color: var(--hueso-2); }
 .bienvenida .btn { justify-self: start; margin-top: 8px; }
 
+/* ---- Mensaje de Navidad (solo en fechas de Navidad; se cierra y no vuelve) ---- */
+.navidad-mensaje {
+  display: grid; gap: 10px; justify-items: center; text-align: center; margin: 0 0 24px; padding: 28px clamp(16px, 5vw, 36px) 24px;
+  background: linear-gradient(180deg, rgba(217, 178, 106, .1), transparent 55%), rgba(21, 16, 28, .82);
+  border: 1px solid var(--oro); border-radius: var(--radio); box-shadow: var(--sombra), inset 0 0 0 4px rgba(21, 16, 28, .6), inset 0 0 0 5px var(--borde);
+  animation: navidad-entra .7s cubic-bezier(.2, .8, .2, 1) both;
+}
+.navidad-mensaje h2 { margin: 0; font-family: var(--font-titulo); font-weight: 600; font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: 1.05; color: var(--hueso); overflow-wrap: anywhere; }
+.navidad-adorno { display: flex; align-items: center; gap: 12px; width: min(240px, 70%); color: var(--oro); }
+.navidad-adorno::before, .navidad-adorno::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--oro)); }
+.navidad-adorno::after { transform: scaleX(-1); }
+.navidad-rombo { width: 8px; height: 8px; flex: none; background: var(--oro); transform: rotate(45deg); }
+.navidad-texto { margin: 6px 0 0; max-width: 34em; font-size: 1.1rem; line-height: 1.6; color: var(--hueso); overflow-wrap: anywhere; }
+.navidad-firma { margin: 0; align-self: stretch; text-align: right; font-family: var(--font-titulo); font-style: italic; font-weight: 600; font-size: 1.5rem; color: var(--oro-claro); }
+.navidad-mensaje .btn { margin-top: 6px; }
+@keyframes navidad-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .navidad-mensaje { animation: none; } }
+
 /* ---- Perfil / Mi lista: banner de la temática ------------------------------ */
 .perfil-portada { position: relative; --alto-banner: 215px; margin-bottom: 22px; }
 .banner-tema {
