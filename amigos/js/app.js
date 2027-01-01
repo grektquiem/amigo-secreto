@@ -555,6 +555,50 @@ function viewSetup(paso) {
 }
 
 // ---------------------------------------------------------------------------
+// «¿Quién parte?»: sortea quién inicia la entrega. Su botón aparece desde las 00:00 (Chile) del día del intercambio.
+// ---------------------------------------------------------------------------
+const diaChile = (ms) => {                                    // 'AAAA-MM-DD' en America/Santiago
+  const partes = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(ms);
+  const v = (tipo) => partes.find((x) => x.type === tipo).value;
+  return `${v('year')}-${v('month')}-${v('day')}`;
+};
+
+function entradaQuienParte() {
+  const evento = dateOf(state.settings.event_at);
+  if (!Number.isFinite(evento) || diaChile(ahora()) < diaChile(evento)) return null;
+  return h('div', { class: 'qp-entrada' },
+    h('button', { type: 'button', class: 'btn big', onclick: () => { location.hash = '#/quien-parte'; } }, '¿Quién parte?'));
+}
+
+// El módulo se carga solo al entrar: si falla, el resto de la app no se entera.
+async function viewQuienParte() {
+  const token = state.token;
+  const vivo = () => token === state.token;
+  fijarVista(h('p', { class: 'loading' }, 'Cargando…'));
+  try {
+    const { montarQuienParte } = await import('./quien-parte.js');
+    if (!vivo()) return;
+    montarQuienParte({
+      participantes: state.profiles.filter((p) => p.is_participant).map((p) => ({
+        perfil: perfilCompleto(p), fotoUrl: p.avatar_path ? api.avatarUrl(p.avatar_path) : null,
+      })),
+      fijarVista,
+      alLimpiar: (fn) => state.cleanups.push(fn),
+      vivo,
+      reducido: reducidoActivo,
+    });
+  } catch (e) {
+    if (!vivo()) return;
+    console.warn(e);
+    fijarVista(h('section', { class: 'panel narrow stack' },
+      h('p', {}, 'No se pudo abrir esta pantalla.'),
+      h('button', { type: 'button', class: 'btn', onclick: () => { location.hash = '#/'; } }, 'Volver al inicio')));
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Inicio: contador + todos los participantes
 // ---------------------------------------------------------------------------
 function viewInicio() {
@@ -611,6 +655,7 @@ function viewInicio() {
   fijarVista(
     mensajeNavidad(),
     h('div', { class: 'saludo' }, h('h1', {}, `Hola, ${yo.display_name}`), h('p', {}, 'Esto es lo que hay hoy en el grupo.')),
+    entradaQuienParte(),
     h('div', { class: 'portada' }, tarjetaSorteo, tarjetaLista, tarjetaColeccion),
     seccionColeccion,
     bienvenida('coleccion', 'Bienvenido a la colección',
@@ -889,7 +934,7 @@ async function animarSorteo(ctx, receptor) {
     crearElemento: (it) => crearCarta(it.perfil, { fotoUrl: it.fotoUrl, tam: 'md', miniatura: true }),
     alCruzar: () => { if (vivo()) sonido.tic(); },
   });
-  state.cleanups.push(carrera.cancelar);                      // el siguiente render lo cancela y su promesa vale false
+  state.cleanups.push(carrera.cancelar);                      // el siguiente render lo cancela; su promesa queda sin resolver y no sigue
   const termino = await carrera.promesa;                      // ≤ 5 s; aterriza exactamente en la carta del amigo secreto
   if (!termino || !vivo()) return false;                      // el usuario cambió de página
   await dormir(700);                                          // la carta elegida queda bajo el foco
@@ -1154,6 +1199,7 @@ async function render() {
       case 'amigo': viewAmigo(arg); break;
       case 'mi-lista': viewMiLista(); break;
       case 'sorteo': viewSorteo(); break;
+      case 'quien-parte': await viewQuienParte(); break;
       case 'cuenta': viewCuenta(); break;
       case 'admin': await viewAdmin(); break;
       default: location.replace('#/');
