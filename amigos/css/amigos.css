@@ -663,7 +663,6 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
 .qp-carta .carta { max-width: none; }
 .qp-texto { display: grid; justify-items: center; gap: 18px; min-width: 0; max-width: 100%; }
 .qp-nombre { margin: 0; max-width: 100%; font-size: clamp(2.8rem, 7vw, 7rem); line-height: 1.02; overflow-wrap: anywhere; color: var(--hueso); text-shadow: 0 2px 22px rgba(0, 0, 0, .7); }
-.qp-texto p { margin: 0; max-width: 26em; font-size: clamp(1.15rem, 2.2vw, 2.1rem); line-height: 1.4; text-shadow: 0 1px 10px rgba(0, 0, 0, .8); }
 .qp-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 @media (min-width: 900px) and (orientation: landscape) {
   .qp-resultado { grid-template-columns: auto minmax(0, 1fr); gap: 48px; }
@@ -686,7 +685,6 @@ li:has(> .carta-arrastrando) { position: relative; z-index: 25; }
   .qp-carta { width: min(calc((100vh - 24px) * 5 / 7), 36vw); }
   .qp-texto { gap: 10px; }
   .qp-nombre { font-size: clamp(2rem, 13vh, 3.6rem); }
-  .qp-texto p { font-size: 1rem; }
   .qp-acciones { gap: 10px; }
   .qp-acciones .btn.big { min-height: 48px; padding: 8px 20px; font-size: 1rem; }
 }
