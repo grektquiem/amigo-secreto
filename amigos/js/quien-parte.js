@@ -1,5 +1,6 @@
 // «¿Quién parte?»: elige al azar quién inicia la entrega de regalos (pensada para la tele).
-// El sorteo es un ciclo único, así que basta con elegir a quien parte. No lee asignaciones ni guarda nada.
+// El sorteo es un ciclo único, así que basta con elegir a quien parte. No lee asignaciones ni guarda nada:
+// quién ya salió se recuerda solo en memoria, mientras dure la visita a la pantalla.
 import { h } from '../../js/ui.js';
 import { correrCarrusel } from './carrusel.js';
 import { crearCarta, activarEfecto } from './carta.js';
@@ -21,6 +22,33 @@ export function elegirIndice(n) {
 }
 
 /**
+ * Mazo de índices [0, n) sin repetición: nadie vuelve a salir hasta que salieron todos.
+ * elegir() solo mira; marcar(i) lo da por salido (así un giro cancelado no cuenta); sacar() hace ambas.
+ * Al agotarse se baraja de nuevo, sin repetir al último que salió.
+ */
+export function crearMazo(n, aleatorio = elegirIndice) {
+  const salidos = new Set();
+  let ultimo = -1;
+  const elegir = () => {
+    const todos = Array.from({ length: n }, (_, i) => i);
+    let libres = todos.filter((i) => !salidos.has(i));
+    if (!libres.length) libres = todos.filter((i) => n < 2 || i !== ultimo);
+    return libres[aleatorio(libres.length)];
+  };
+  const marcar = (i) => {
+    if (salidos.size >= n) salidos.clear();
+    salidos.add(i);
+    ultimo = i;
+  };
+  const sacar = () => {
+    const i = elegir();
+    marcar(i);
+    return i;
+  };
+  return { elegir, marcar, sacar };
+}
+
+/**
  * Pinta la pantalla. participantes: [{ perfil, fotoUrl }]. fijarVista pone el nodo en la página.
  * vivo() deja de ser verdadero al cambiar de vista; alLimpiar(fn) registra lo que se corta al salir.
  */
@@ -33,6 +61,7 @@ export function montarQuienParte({ participantes, fijarVista, alLimpiar, vivo, r
   let confeti = null;
   let soltarCarta = null;
   let resultado = [];                                          // nodos del último resultado
+  const mazo = crearMazo(participantes.length);                // se pierde al salir de la pantalla
 
   const activo = () => !cerrado && vivo();
   // Vale false si se salió de la pantalla mientras esperaba.
@@ -121,8 +150,8 @@ export function montarQuienParte({ participantes, fijarVista, alLimpiar, vivo, r
     intro.hidden = true;
     estado.textContent = '';
     document.body.classList.add('qp-en-juego');
-    const indice = elegirIndice(participantes.length);
-    if (reducido()) { mostrar(participantes[indice], false); return; }   // sin cuenta ni carrusel
+    const indice = mazo.elegir();
+    if (reducido()) { mostrar(indice, false); return; }   // sin cuenta ni carrusel
 
     const escenario = h('div', { class: 'qp-escenario' });
     escena.append(escenario);
@@ -148,10 +177,11 @@ export function montarQuienParte({ participantes, fijarVista, alLimpiar, vivo, r
     const termino = await carrera.promesa;
     if (!termino || !activo()) return;
     if (!await dormir(PAUSA_GANADORA_MS)) return;
-    mostrar(participantes[indice], true);
+    mostrar(indice, true);
   }
 
-  function mostrar({ perfil, fotoUrl }, animar) {
+  function mostrar(indice, animar) {
+    const { perfil, fotoUrl } = participantes[indice];
     quitarResultado();
     const fondo = crearBanner(perfil.tema, '');                // la pintura de su temática (el rótulo se oculta por CSS)
     fondo.classList.add('qp-fondo');
@@ -162,12 +192,12 @@ export function montarQuienParte({ participantes, fijarVista, alLimpiar, vivo, r
       h('div', { class: 'qp-carta' }, carta),
       h('div', { class: 'qp-texto' },
         h('h2', { class: 'qp-nombre' }, `Parte ${perfil.display_name}`),
-        h('p', {}, 'Entrégale tu regalo a tu amigo secreto. Quien lo recibe, sigue.'),
         h('div', { class: 'qp-acciones' }, otra, botonVolver())));
     escena.append(fondo, bloque);
     resultado = [fondo, bloque];
     soltarCarta = activarEfecto(carta);
-    estado.textContent = `Parte ${perfil.display_name}. Entrégale tu regalo a tu amigo secreto. Quien lo recibe, sigue.`;
+    estado.textContent = `Parte ${perfil.display_name}`;
+    mazo.marcar(indice);                                       // recién ahora cuenta como salida
     bloqueadoHasta = performance.now() + BLOQUEO_TOQUES_MS;
     window.scrollTo(0, 0);
     otra.focus({ preventScroll: true });
